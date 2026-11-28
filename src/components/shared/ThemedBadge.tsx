@@ -1,10 +1,8 @@
-
 import {
   Activity,
   AlertTriangle,
   CheckCircle2,
   Circle,
-  //Clock,
   PauseCircle,
   XCircle,
 } from "lucide-react-native";
@@ -58,6 +56,19 @@ const badgeIcons = {
   active: Activity,
 };
 
+const activeColors = {
+  dark: {
+    foreground: "#C4B5FD",
+    background: "#A78BFA",
+    shadow: "#8B5CF6",
+  },
+  light: {
+    foreground: "#6D28D9",
+    background: "#7C3AED",
+    shadow: "#7C3AED",
+  },
+};
+
 export function ThemedBadge({
   label,
   variant = "neutral",
@@ -73,7 +84,6 @@ export function ThemedBadge({
   const isActive = variant === "active";
   const Icon = badgeIcons[variant];
 
-  // Subtle continuous glow for active badges.
   if (isActive && pulse.value === 0) {
     pulse.value = withRepeat(
       withSequence(
@@ -91,134 +101,80 @@ export function ThemedBadge({
     );
   }
 
-  const containerAnimatedStyle = useAnimatedStyle(() => {
-    const palettes = {
-      success: [darkColors.status.available, lightColors.status.available],
-      warning: [darkColors.status.occupied, lightColors.status.occupied],
-      error: [darkColors.status.error, lightColors.status.error],
-      info: [darkColors.status.paused, lightColors.status.paused],
-      neutral: [darkColors.surfaceSecondary, lightColors.surfaceSecondary],
-      accent: [darkColors.accent, lightColors.accent],
-      active: ["#173B2D", "#E1F7EA"],
-    } as const;
+  const palettes = {
+    success: [darkColors.status.available, lightColors.status.available],
+    warning: [darkColors.status.occupied, lightColors.status.occupied],
+    error: [darkColors.status.error, lightColors.status.error],
+    info: [darkColors.status.paused, lightColors.status.paused],
+    neutral: [darkColors.surfaceSecondary, lightColors.surfaceSecondary],
+    accent: [darkColors.accent, lightColors.accent],
+    active: [activeColors.dark.background, activeColors.light.background],
+  } as const;
 
-    const background = palettes[variant];
+  const foregrounds = {
+    success: [darkColors.status.available, lightColors.status.available],
+    warning: [darkColors.status.occupied, lightColors.status.occupied],
+    error: [darkColors.status.error, lightColors.status.error],
+    info: [darkColors.status.paused, lightColors.status.paused],
+    neutral: [darkColors.text.secondary, lightColors.text.secondary],
+    accent: [darkColors.accent, lightColors.accent],
+    active: [activeColors.dark.foreground, activeColors.light.foreground],
+  } as const;
+
+  const containerAnimatedStyle = useAnimatedStyle(() => {
+    const palette = palettes[variant];
 
     return {
       backgroundColor: interpolateColor(
         progress.value,
         [0, 1],
-        variant === "active"
-          ? background
-          : [
-              variant === "neutral"
-                ? darkColors.surfaceSecondary
-                : `${background[0]}22`,
-              variant === "neutral"
-                ? lightColors.surfaceSecondary
-                : `${background[1]}22`,
-            ],
+        variant === "neutral"
+          ? palette
+          : [`${palette[0]}22`, `${palette[1]}22`],
       ),
-      borderColor: interpolateColor(
-        progress.value,
-        [0, 1],
-        variant === "active"
-          ? ["#42C98A", "#279B75"]
-          : [background[0], background[1]],
-      ),
-      shadowColor: isActive ? "#42C98A" : "transparent",
-      shadowOpacity: isActive ? 0.35 + pulse.value * 0.4 : 0,
-      shadowRadius: isActive ? 6 + pulse.value * 8 : 0,
-      elevation: isActive ? 5 + pulse.value * 4 : 0,
+      borderColor: interpolateColor(progress.value, [0, 1], palette),
+      shadowColor: isActive ? activeColors.dark.shadow : "transparent",
+      shadowOpacity: isActive ? 0.25 + pulse.value * 0.2 : 0,
+      shadowRadius: isActive ? 5 + pulse.value * 5 : 0,
+      elevation: isActive ? 3 + pulse.value * 2 : 0,
     };
   });
 
-  const foregroundAnimatedStyle = useAnimatedStyle(() => {
-    // const foregrounds = {
-    //   success: [darkColors.status.available, lightColors.status.available],
-    //   warning: [darkColors.status.occupied, lightColors.status.occupied],
-    //   error: [darkColors.status.error, lightColors.status.error],
-    //   info: [darkColors.status.paused, lightColors.status.paused],
-    //   neutral: [darkColors.text.secondary, lightColors.text.secondary],
-    //   accent: ["#111315", "#111315"],
-    //   active: mode === "dark" ? "#71DAC3" : "#187A4A",
-    // } as const;
-    const foregrounds: Record<ThemedBadgeVariant, readonly [string, string]> = {
-      success: [darkColors.status.available, lightColors.status.available],
-      warning: [darkColors.status.occupied, lightColors.status.occupied],
-      error: [darkColors.status.error, lightColors.status.error],
-      info: [darkColors.status.paused, lightColors.status.paused],
-      neutral: [darkColors.text.secondary, lightColors.text.secondary],
-      accent: ["#111315", "#111315"],
-      active: ["#71DAC3", "#187A4A"],
-    };
-
-    return {
-      color: interpolateColor(progress.value, [0, 1], foregrounds[variant]),
-    };
-  });
+  const foregroundAnimatedStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(progress.value, [0, 1], foregrounds[variant]),
+  }));
 
   const activeDotStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      ["#42C98A", "#279B75"],
+      [activeColors.dark.background, activeColors.light.background],
     ),
     opacity: isActive ? 0.65 + pulse.value * 0.35 : 1,
   }));
 
-  // const iconColor =
-  //   variant === "active"
-  //     ? mode === "dark"
-  //       ? "#42C98A"
-  //       : "#279B75"
-  //     : variant === "accent"
-  //       ? "#111315"
-  //       : mode === "dark"
-  //         ? (
-  //             {
-  //               success: darkColors.status.available,
-  //               warning: darkColors.status.occupied,
-  //               error: darkColors.status.error,
-  //               info: darkColors.status.paused,
-  //               neutral: darkColors.text.secondary,
-  //             } as const
-  //           )[variant]
-  //         : (
-  //             {
-  //               success: lightColors.status.available,
-  //               warning: lightColors.status.occupied,
-  //               error: lightColors.status.error,
-  //               info: lightColors.status.paused,
-  //               neutral: lightColors.text.secondary,
-  //             } as const
-  //           )[variant];
   const iconColor =
     variant === "active"
       ? mode === "dark"
-        ? "#79F0B3"
-        : "#187A4A"
-      : variant === "accent"
-        ? "#111315"
-        : mode === "dark"
-          ? (
-              {
-                success: darkColors.status.available,
-                warning: darkColors.status.occupied,
-                error: darkColors.status.error,
-                info: darkColors.status.paused,
-                neutral: darkColors.text.secondary,
-              } as const
-            )[variant]
-          : (
-              {
-                success: lightColors.status.available,
-                warning: lightColors.status.occupied,
-                error: lightColors.status.error,
-                info: lightColors.status.paused,
-                neutral: lightColors.text.secondary,
-              } as const
-            )[variant];
+        ? activeColors.dark.foreground
+        : activeColors.light.foreground
+      : mode === "dark"
+        ? {
+            success: darkColors.status.available,
+            warning: darkColors.status.occupied,
+            error: darkColors.status.error,
+            info: darkColors.status.paused,
+            neutral: darkColors.text.secondary,
+            accent: darkColors.accent,
+          }[variant]
+        : {
+            success: lightColors.status.available,
+            warning: lightColors.status.occupied,
+            error: lightColors.status.error,
+            info: lightColors.status.paused,
+            neutral: lightColors.text.secondary,
+            accent: lightColors.accent,
+          }[variant];
 
   return (
     <Reanimated.View

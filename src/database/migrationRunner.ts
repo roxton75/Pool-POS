@@ -969,6 +969,45 @@ DELETE FROM settings WHERE key = 'round_up_to';
 PRAGMA user_version = 6;
 `;
 
+const MIGRATION_7_RESOURCE_PRICING = `
+-- Q-Zone Manager: Updated resource names and hourly rates
+-- Version: 7
+
+PRAGMA foreign_keys = ON;
+
+UPDATE resources
+SET name = 'King Snooker',
+    rate_per_hour = 420,
+    updated_at = datetime('now')
+WHERE id = 'res_big_snooker_01';
+
+UPDATE resources
+SET name = 'Snooker',
+    rate_per_hour = 360,
+    updated_at = datetime('now')
+WHERE id = 'res_big_snooker_02';
+
+UPDATE resources
+SET name = 'Mini Snooker',
+    rate_per_hour = 250,
+    updated_at = datetime('now')
+WHERE id = 'res_mini_snooker_01';
+
+UPDATE resources
+SET name = 'American Pool',
+    rate_per_hour = 250,
+    updated_at = datetime('now')
+WHERE id = 'res_pool_01';
+
+UPDATE resources
+SET name = 'PS5 Console',
+    rate_per_hour = 200,
+    updated_at = datetime('now')
+WHERE id = 'res_ps5_01';
+
+PRAGMA user_version = 7;
+`;
+
 type Migration = {
   version: number;
   name: string;
@@ -989,6 +1028,11 @@ const MIGRATIONS: Migration[] = [
     version: 6,
     name: "006_rupee_storage",
     sql: MIGRATION_6_RUPEE_STORAGE,
+  },
+  {
+    version: 7,
+    name: "007_resource_pricing",
+    sql: MIGRATION_7_RESOURCE_PRICING,
   },
 ];
 

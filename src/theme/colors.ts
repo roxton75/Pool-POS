@@ -20,7 +20,7 @@ export const darkColors = {
   },
 
   accent: "#71dac3",
-  accentSecondary: "#B7D6E7",
+  accentSecondary: "#83BBDA",
   sage: "#ee7fb3",
   gold: "#D4B16A",
 
@@ -54,7 +54,7 @@ export const lightColors = {
   },
 
   accent: "#3E9280",
-  accentSecondary: "#4289B3",
+  accentSecondary: "#1880BD",
   sage: "#DB6EA4",
   gold: "#e7ad61",
 

@@ -1,10 +1,21 @@
-import { Clock3, Pause, Play, Square, Users } from "lucide-react-native";
+import {
+  Clock3,
+  Pause,
+  Play,
+  Square,
+  Users,
+  IndianRupee,
+  Trash2,
+  Phone,
+  Wallet,
+  WalletMinimal,
+} from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import type React from "react";
 
 import { ThemedBadge, ThemedButton, ThemedCard, ThemedText } from "../shared";
 
-import { spacing } from "../../theme";
+import { spacing, useTheme } from "../../theme";
 import type {
   BillingSnapshot,
   BookingResource,
@@ -43,17 +54,23 @@ export default function ActiveSessionCard({
   now,
   busy,
   onAction,
-  onSelect,
 }: Props) {
-  const end = session.endedAt ? new Date(session.endedAt).getTime() : now;
+  const { colors } = useTheme();
 
-  const elapsed = Math.max(
-    0,
-    Math.floor((end - new Date(session.startedAt).getTime()) / 1000),
-  );
+  const isPaused = session.status === "paused";
+
+  const elapsed = isPaused
+    ? (billing?.billableSeconds ?? 0)
+    : Math.max(
+        0,
+        Math.floor((now - new Date(session.startedAt).getTime()) / 1000) -
+          (billing?.pausedSeconds ?? session.totalPausedSeconds),
+      );
 
   return (
     <ThemedCard padding="lg" style={styles.card}>
+      {/* Header */}
+      {/* Header */}
       <View style={styles.header}>
         <View style={styles.title}>
           <ThemedText variant="subtitle">
@@ -65,57 +82,68 @@ export default function ActiveSessionCard({
           </ThemedText>
         </View>
 
-        <ThemedBadge
-          label={session.status}
-          variant={session.status === "paused" ? "info" : "warning"}
-          dot
-        />
+        <View style={styles.headerBadges}>
+          <View
+            style={[
+              styles.customerBadge,
+              {
+                backgroundColor: colors.surfaceSecondary,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Users size={14} color={colors.text.secondary} />
+
+            <ThemedText variant="label">
+              {session.customerName || "Walk-in"}
+            </ThemedText>
+          </View>
+
+          <ThemedBadge
+            size="md"
+            label={session.status}
+            variant={isPaused ? "info" : "active"}
+          />
+        </View>
       </View>
 
-      <View style={styles.customer}>
-        <Users size={15} />
-        <ThemedText variant="bodySmall" color="secondary">
-          {session.customerName || "Walk-in customer"}
-          {session.customerPhone ? ` · ${session.customerPhone}` : ""}
-        </ThemedText>
-      </View>
-
+      {/* Primary information */}
       <View style={styles.metrics}>
         <Metric
           label="Duration"
           value={formatDuration(elapsed)}
-          icon={<Clock3 size={14} />}
+          icon={<Clock3 size={15} color={colors.text.secondary} />}
         />
 
         <Metric
           label="Estimated amount"
           value={money(billing?.totalAmount ?? 0)}
+          icon={<WalletMinimal size={15} color={colors.text.secondary} />}
         />
-
-        <Metric label="Hourly rate" value={money(session.rateSnapshot)} />
+        {/* Hourly rate */}
+        <Metric
+          label="Hourly Rate"
+          value={money(session.rateSnapshot)}
+          icon={<IndianRupee size={15} color={colors.text.secondary} />}
+        />
+        <Metric
+          label="Phone Number"
+          value={session.customerPhone || "Not provided"}
+          icon={<Phone size={14} color={colors.text.secondary} />}
+        />
       </View>
 
+      {/* Actions */}
       <View style={styles.actions}>
-        {session.status === "active" ? (
-          <ThemedButton
-            title="Pause"
-            size="sm"
-            variant="secondary"
-            leftIcon={<Pause size={14} />}
-            disabled={busy}
-            loading={busy}
-            onPress={() => onAction("pause")}
-          />
-        ) : (
-          <ThemedButton
-            title="Resume"
-            size="sm"
-            leftIcon={<Play size={14} />}
-            disabled={busy}
-            loading={busy}
-            onPress={() => onAction("resume")}
-          />
-        )}
+        <ThemedButton
+          title={isPaused ? "Resume" : "Pause"}
+          size="sm"
+          variant={isPaused ? "primary" : "secondary"}
+          leftIcon={isPaused ? <Play size={14} /> : <Pause size={14} />}
+          disabled={busy}
+          loading={busy}
+          onPress={() => onAction(isPaused ? "resume" : "pause")}
+        />
 
         <ThemedButton
           title="Complete"
@@ -126,20 +154,14 @@ export default function ActiveSessionCard({
           onPress={() => onAction("complete")}
         />
 
-        <ThemedButton
-          title="Cancel"
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onPress={() => onAction("cancel")}
-        />
-
-        <View style={styles.selectAction}>
+        <View style={styles.cancelAction}>
           <ThemedButton
-            title="Details"
+            title="Cancel"
             size="sm"
-            variant="ghost"
-            onPress={onSelect}
+            variant="danger"
+            leftIcon={<Trash2 size={14} />}
+            disabled={busy}
+            onPress={() => onAction("cancel")}
           />
         </View>
       </View>
@@ -160,12 +182,15 @@ function Metric({
     <View style={styles.metric}>
       <View style={styles.metricLabel}>
         {icon}
+
         <ThemedText variant="caption" color="secondary">
           {label}
         </ThemedText>
       </View>
 
-      <ThemedText variant="subtitle">{value}</ThemedText>
+      <ThemedText variant="heading2" numberOfLines={1}>
+        {value}
+      </ThemedText>
     </View>
   );
 }
@@ -174,43 +199,74 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
   },
+
   title: {
     flex: 1,
     gap: spacing.xxs,
   },
-  customer: {
+
+  headerBadges: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+
+  customerBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderRadius: 20,
   },
+
   metrics: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.lg,
+    gap: spacing.sm,
   },
+
   metric: {
-    minWidth: 115,
     flex: 1,
-    gap: spacing.xs,
+    minWidth: 0,
+    height: 70,
+    borderWidth: 1,
+    borderColor: "#88888825",
+    borderRadius: 12,
+    padding: spacing.md,
+    gap: spacing.sm,
+    justifyContent: "center",
   },
+
   metricLabel: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
   },
+
+  rateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: spacing.sm,
   },
-  selectAction: {
+
+  cancelAction: {
     marginLeft: "auto",
   },
 });

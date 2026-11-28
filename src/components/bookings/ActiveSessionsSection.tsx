@@ -1,4 +1,4 @@
-import { Users } from "lucide-react-native";
+import { Dot, UserRoundClock, Users } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 import { ThemedBadge, ThemedCard, ThemedText } from "../shared";
@@ -44,7 +44,23 @@ export default function ActiveSessionsSection({
           </ThemedText>
         </View>
 
-        <ThemedBadge label={`${sessions.length} sessions`} variant="neutral" />
+        {/* <ThemedBadge
+          label={`${sessions.length} sessions`}
+          variant={sessions ? "info" : "active"}
+        /> */}
+        <View
+          style={[
+            styles.customerBadge,
+            {
+              backgroundColor: colors.surfaceSecondary,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <UserRoundClock size={14} color={colors.text.secondary} />
+
+          <ThemedText variant="caption">Session {sessions.length}</ThemedText>
+        </View>
       </View>
 
       {sessions.length === 0 ? (
@@ -102,5 +118,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     paddingVertical: spacing.md,
+  },
+  customerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderRadius: 20,
   },
 });

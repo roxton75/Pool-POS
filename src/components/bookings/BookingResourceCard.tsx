@@ -78,7 +78,7 @@ export default function BookingResourceCard({
               {resource.name}
             </ThemedText>
 
-            <ThemedBadge label={status} variant={badgeVariant} size="sm" dot />
+            <ThemedBadge label={status} variant={badgeVariant} size="sm" />
           </View>
 
           {session ? (

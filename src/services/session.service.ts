@@ -1,5 +1,9 @@
 import type { SQLiteDatabase } from "expo-sqlite";
-import { billRepository, type Bill, type BillItemInput } from "../repositories/bill.repository";
+import {
+  billRepository,
+  type Bill,
+  type BillItemInput,
+} from "../repositories/bill.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import type {
   CreateSessionInput,
@@ -26,7 +30,10 @@ function createBookingNumber(): string {
 }
 
 function secondsBetween(start: string, end: string): number {
-  return Math.max(0, Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 1000));
+  return Math.max(
+    0,
+    Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 1000),
+  );
 }
 
 function validateMoney(value: number, label: string): void {
@@ -35,12 +42,20 @@ function validateMoney(value: number, label: string): void {
   }
 }
 
-async function getGracePeriod(db: SQLiteDatabase): Promise<number> {
+// async function getGracePeriod(db: SQLiteDatabase): Promise<number> {
+//   const setting = await db.getFirstAsync<{ value: string }>(
+//     "SELECT value FROM settings WHERE key = 'grace_period_minutes'",
+//   );
+//   const value = Number(setting?.value ?? 12);
+//   return Number.isInteger(value) && value >= 0 ? value : 12;
+// }
+async function getInitialGracePeriod(db: SQLiteDatabase): Promise<number> {
   const setting = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM settings WHERE key = 'grace_period_minutes'",
+    "SELECT value FROM settings WHERE key = 'initial_grace_minutes'",
   );
-  const value = Number(setting?.value ?? 12);
-  return Number.isInteger(value) && value >= 0 ? value : 12;
+
+  const value = Number(setting?.value ?? 5);
+  return Number.isInteger(value) && value >= 0 ? value : 5;
 }
 
 async function getPauseTotals(
@@ -68,16 +83,13 @@ async function calculateBilling(
   const end = session.endedAt ?? now;
   const elapsedSeconds = secondsBetween(session.startedAt, end);
   const { pausedSeconds } = await getPauseTotals(db, session.id, now);
-  const billableSeconds = Math.max(
-    0,
-    elapsedSeconds - pausedSeconds - session.gracePeriodSnapshot * 60,
-  );
+
+  const billableSeconds = Math.max(0, elapsedSeconds - pausedSeconds);
 
   const totalAmount = calculateSessionAmount(
     session.rateSnapshot,
     elapsedSeconds,
     pausedSeconds,
-    session.gracePeriodSnapshot,
   );
 
   return { elapsedSeconds, pausedSeconds, billableSeconds, totalAmount };
@@ -89,7 +101,7 @@ export const sessionService = {
 
     const sessionId = createId("sess");
     const startedAt = new Date().toISOString();
-    const gracePeriodSnapshot = await getGracePeriod(db);
+    const gracePeriodSnapshot = await getInitialGracePeriod(db);
 
     await db.withTransactionAsync(async () => {
       const resource = await db.getFirstAsync<{
@@ -104,14 +116,21 @@ export const sessionService = {
       );
 
       if (!resource) throw new Error("Resource not found.");
-      if (resource.is_active !== 1) throw new Error("This resource is inactive.");
-      if (resource.is_maintenance === 1) throw new Error("This resource is under maintenance.");
+      if (resource.is_active !== 1)
+        throw new Error("This resource is inactive.");
+      if (resource.is_maintenance === 1)
+        throw new Error("This resource is under maintenance.");
 
       validateMoney(resource.rate_per_hour, "Hourly rate");
 
-      const currentSession = await sessionRepository.getByResource(db, input.resourceId);
+      const currentSession = await sessionRepository.getByResource(
+        db,
+        input.resourceId,
+      );
       if (currentSession) {
-        throw new Error("This resource already has an active or paused session.");
+        throw new Error(
+          "This resource already has an active or paused session.",
+        );
       }
 
       await sessionRepository.create(db, {
@@ -129,7 +148,8 @@ export const sessionService = {
     });
 
     const created = await sessionRepository.getById(db, sessionId);
-    if (!created) throw new Error("Session was created but could not be loaded.");
+    if (!created)
+      throw new Error("Session was created but could not be loaded.");
     return created;
   },
 
@@ -139,9 +159,15 @@ export const sessionService = {
     await db.withTransactionAsync(async () => {
       const session = await sessionRepository.getById(db, sessionId);
       if (!session) throw new Error("Session not found.");
-      if (session.status !== "active") throw new Error("Only active sessions can be paused.");
+      if (session.status !== "active")
+        throw new Error("Only active sessions can be paused.");
 
-      await sessionRepository.createPause(db, createId("pause"), sessionId, now);
+      await sessionRepository.createPause(
+        db,
+        createId("pause"),
+        sessionId,
+        now,
+      );
       await sessionRepository.updateStatus(db, sessionId, "paused", now);
     });
 
@@ -156,19 +182,17 @@ export const sessionService = {
     await db.withTransactionAsync(async () => {
       const session = await sessionRepository.getById(db, sessionId);
       if (!session) throw new Error("Session not found.");
-      if (session.status !== "paused") throw new Error("Only paused sessions can be resumed.");
+      if (session.status !== "paused")
+        throw new Error("Only paused sessions can be resumed.");
 
       const totals = await getPauseTotals(db, sessionId, now);
-      if (!totals.hasOpenPause) throw new Error("No open pause was found for this session.");
+      if (!totals.hasOpenPause)
+        throw new Error("No open pause was found for this session.");
 
       await sessionRepository.closeOpenPause(db, sessionId, now);
-      await sessionRepository.updateStatus(
-        db,
-        sessionId,
-        "active",
-        now,
-        { totalPausedSeconds: totals.pausedSeconds },
-      );
+      await sessionRepository.updateStatus(db, sessionId, "active", now, {
+        totalPausedSeconds: totals.pausedSeconds,
+      });
     });
 
     const updated = await sessionRepository.getById(db, sessionId);
@@ -250,7 +274,9 @@ export const sessionService = {
     const bill = await billRepository.getById(db, billId);
 
     if (!completedSession || !bill) {
-      throw new Error("Session completed, but its final bill could not be loaded.");
+      throw new Error(
+        "Session completed, but its final bill could not be loaded.",
+      );
     }
 
     return { session: completedSession, bill };
@@ -271,13 +297,10 @@ export const sessionService = {
         await sessionRepository.closeOpenPause(db, sessionId, now);
       }
 
-      await sessionRepository.updateStatus(
-        db,
-        sessionId,
-        "cancelled",
-        now,
-        { endedAt: now, totalPausedSeconds: totals.pausedSeconds },
-      );
+      await sessionRepository.updateStatus(db, sessionId, "cancelled", now, {
+        endedAt: now,
+        totalPausedSeconds: totals.pausedSeconds,
+      });
     });
 
     const cancelled = await sessionRepository.getById(db, sessionId);
@@ -285,7 +308,10 @@ export const sessionService = {
     return cancelled;
   },
 
-  async getBilling(db: SQLiteDatabase, sessionId: string): Promise<SessionBilling> {
+  async getBilling(
+    db: SQLiteDatabase,
+    sessionId: string,
+  ): Promise<SessionBilling> {
     const session = await sessionRepository.getById(db, sessionId);
     if (!session) throw new Error("Session not found.");
     return calculateBilling(db, session, new Date().toISOString());
@@ -295,10 +321,7 @@ export const sessionService = {
     return sessionRepository.getById(db, sessionId);
   },
 
-  getAll(
-    db: SQLiteDatabase,
-    statuses?: SessionStatus[],
-  ): Promise<Session[]> {
+  getAll(db: SQLiteDatabase, statuses?: SessionStatus[]): Promise<Session[]> {
     return sessionRepository.getAll(db, statuses);
   },
 
