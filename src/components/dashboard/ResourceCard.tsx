@@ -13,6 +13,8 @@ import Reanimated, {
 } from "react-native-reanimated";
 
 import { darkColors, lightColors, spacing, useTheme } from "../../theme";
+import { getSessionTiming } from "../../stores/useSessionTimingStore";
+import type { Session } from "../../types/session";
 
 export type ResourceStatus =
   | "available"
@@ -26,8 +28,22 @@ export interface ResourceCardProps {
   image: ImageSourcePropType;
   ratePerHour: number;
   status: ResourceStatus;
-  startedAt?: string;
-  elapsedMinutes?: number;
+  // Optional live session data for real-time timer & billing
+  session?: {
+    startedAt: string;
+    updatedAt: string;
+    totalPausedSeconds: number;
+    rateSnapshot: number;
+    status: "active" | "paused";
+  };
+  // Optional billing snapshot from server (includes current pause for paused sessions)
+  billing?: {
+    elapsedSeconds: number;
+    pausedSeconds: number;
+    billableSeconds: number;
+    totalAmount: number;
+  };
+  now?: number;
   variant?: "large" | "compact";
   onPress?: () => void;
 }
@@ -39,11 +55,26 @@ const statusConfig = {
   maintenance: { label: "Maintenance", variant: "error" as const },
 };
 
-function formatDuration(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+function formatDuration(totalSeconds: number) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
 
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00`;
+  return [hours, minutes, remainder]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+}
+
+function formatTime12Hour(value?: string | null): string {
+  if (!value) return "--:--";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--:--";
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
 }
 
 export default function ResourceCard({
@@ -51,12 +82,19 @@ export default function ResourceCard({
   image,
   ratePerHour,
   status,
-  startedAt,
-  elapsedMinutes = 0,
+  session,
+  billing,
+  now,
   variant = "compact",
   onPress,
 }: ResourceCardProps) {
   const { progress } = useTheme();
+
+  const timing = session && now
+    ? billing ?? getSessionTiming(session as Session, now)
+    : undefined;
+  const elapsedSeconds = timing?.billableSeconds ?? 0;
+  const estimatedAmount = timing?.totalAmount ?? 0;
 
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -110,24 +148,30 @@ export default function ResourceCard({
           {status === "occupied" || status === "paused" ? (
             <>
               <ThemedText variant="heading1">
-                {formatDuration(elapsedMinutes)}
+                {formatDuration(elapsedSeconds)}
               </ThemedText>
 
               <ThemedText color="secondary" variant="caption">
-                Started at {startedAt ?? "--:--"}
+                Started at {formatTime12Hour(session?.startedAt ?? null)}
+              </ThemedText>
+
+              <ThemedText color="secondary" variant="caption">
+                Estimated Cost: ₹{Math.max(0, Math.ceil(estimatedAmount)).toLocaleString("en-IN")}
               </ThemedText>
             </>
           ) : (
-            <ThemedText color="secondary" variant="caption">
-              {status === "available"
-                ? "Ready for a new session"
-                : "Currently unavailable"}
-            </ThemedText>
-          )}
+            <>
+              <ThemedText color="secondary" variant="caption">
+                {status === "available"
+                  ? "Ready for a new session"
+                  : "Currently unavailable"}
+              </ThemedText>
 
-          <ThemedText variant="bodySmall">
-            {ratePerHour > 0 ? `₹${ratePerHour} / hr` : "Rate not configured"}
-          </ThemedText>
+              <ThemedText variant="bodySmall">
+                {ratePerHour > 0 ? `Rate: ₹${ratePerHour}/hr` : "Rate not configured"}
+              </ThemedText>
+            </>
+          )}
         </View>
       </Pressable>
     </Reanimated.View>

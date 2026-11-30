@@ -4,17 +4,30 @@ import { Image } from "expo-image";
 import { ThemedBadge, ThemedCard, ThemedText } from "../shared";
 
 import { spacing } from "../../theme";
+import { getSessionTiming } from "../../stores/useSessionTimingStore";
 import type { BookingResource, Session, BillingSnapshot } from "./types";
 
 type Props = {
   resource: BookingResource;
   session?: Session;
   billing?: BillingSnapshot;
+  now?: number;
   onPress: () => void;
 };
 
 const money = (amount: number) =>
   `₹${Math.max(0, Math.ceil(amount)).toLocaleString("en-IN")}`;
+
+function formatDuration(totalSeconds: number) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+
+  return [hours, minutes, remainder]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+}
 
 // Match assets using resource names rather than database IDs.
 function getResourceImage(name: string) {
@@ -39,6 +52,7 @@ export default function BookingResourceCard({
   resource,
   session,
   billing,
+  now,
   onPress,
 }: Props) {
   const status = session
@@ -65,6 +79,10 @@ export default function BookingResourceCard({
 
   const image = getResourceImage(resource.name);
 
+  const timing = session && now ? billing ?? getSessionTiming(session, now) : undefined;
+  const elapsedSeconds = timing?.billableSeconds ?? 0;
+  const estimatedAmount = timing?.totalAmount ?? 0;
+
   return (
     <Pressable
       onPress={onPress}
@@ -85,11 +103,15 @@ export default function BookingResourceCard({
             <>
               <View style={styles.amount}>
                 <ThemedText variant="heading1">
-                  {money(billing?.totalAmount ?? session.totalAmount ?? 0)}
+                  {money(estimatedAmount)}
                 </ThemedText>
 
                 <ThemedText variant="caption" color="secondary">
                   Estimated session cost
+                </ThemedText>
+
+                <ThemedText variant="caption" color="secondary">
+                  {formatDuration(elapsedSeconds)}
                 </ThemedText>
               </View>
 

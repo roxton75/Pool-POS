@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Dot, UserRoundClock, Users } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 

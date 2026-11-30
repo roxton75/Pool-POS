@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   Clock3,
   Pause,
@@ -16,6 +17,7 @@ import type React from "react";
 import { ThemedBadge, ThemedButton, ThemedCard, ThemedText } from "../shared";
 
 import { spacing, useTheme } from "../../theme";
+import { getSessionTiming } from "../../stores/useSessionTimingStore";
 import type {
   BillingSnapshot,
   BookingResource,
@@ -59,13 +61,9 @@ export default function ActiveSessionCard({
 
   const isPaused = session.status === "paused";
 
-  const elapsed = isPaused
-    ? (billing?.billableSeconds ?? 0)
-    : Math.max(
-        0,
-        Math.floor((now - new Date(session.startedAt).getTime()) / 1000) -
-          (billing?.pausedSeconds ?? session.totalPausedSeconds),
-      );
+  const timing = billing ?? getSessionTiming(session, now);
+  const elapsedSeconds = timing.billableSeconds;
+  const estimatedAmount = timing.totalAmount;
 
   return (
     <ThemedCard padding="lg" style={styles.card}>
@@ -111,13 +109,13 @@ export default function ActiveSessionCard({
       <View style={styles.metrics}>
         <Metric
           label="Duration"
-          value={formatDuration(elapsed)}
+          value={formatDuration(elapsedSeconds)}
           icon={<Clock3 size={15} color={colors.text.secondary} />}
         />
 
         <Metric
           label="Estimated amount"
-          value={money(billing?.totalAmount ?? 0)}
+          value={money(estimatedAmount)}
           icon={<WalletMinimal size={15} color={colors.text.secondary} />}
         />
         {/* Hourly rate */}

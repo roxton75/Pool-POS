@@ -38,6 +38,18 @@ export const sessionPauses = sqliteTable("session_pauses", {
   resumedAt: text("resumed_at"),
 });
 
+export const bills = sqliteTable("bills", {
+  id: text("id").primaryKey().notNull(),
+  billNumber: text("bill_number").notNull(),
+  sessionId: text("session_id"),
+  customerName: text("customer_name"),
+  sessionAmount: integer("session_amount").notNull().default(0),
+  foodAmount: integer("food_amount").notNull().default(0),
+  totalAmount: integer("total_amount").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export type ResourceRow = typeof resources.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type SessionPauseRow = typeof sessionPauses.$inferSelect;

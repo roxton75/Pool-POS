@@ -14,6 +14,19 @@ type DatabaseContextValue = {
 
 const DatabaseContext = createContext<DatabaseContextValue | undefined>(undefined);
 
+let initializationPromise: ReturnType<typeof initializeDatabase> | null = null;
+
+function getInitializedDatabase() {
+  if (!initializationPromise) {
+    initializationPromise = initializeDatabase().catch((error) => {
+      initializationPromise = null;
+      throw error;
+    });
+  }
+
+  return initializationPromise;
+}
+
 export function DatabaseProvider({ children }: PropsWithChildren) {
   const [db, setDb] = useState<SQLiteDatabase | null>(null);
   const [drizzleDb, setDrizzleDb] = useState<DrizzleDatabase | null>(null);
@@ -24,7 +37,7 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
     let mounted = true;
     const setup = async () => {
       try {
-        const result = await initializeDatabase();
+        const result = await getInitializedDatabase();
         const failedMigration = result.migrations.find((migration) => !migration.success);
         if (failedMigration) {
           throw new Error(`Migration ${failedMigration.version} failed: ${failedMigration.error}`);

@@ -12,6 +12,7 @@ type Props = {
   sessions: Session[];
   billing: Record<string, BillingSnapshot>;
   loading: boolean;
+  now: number;
   onResourcePress: (resource: BookingResource) => void;
 };
 
@@ -20,6 +21,7 @@ export default function BookingResourceGrid({
   sessions,
   billing,
   loading,
+  now,
   onResourcePress,
 }: Props) {
   const activeByResource = new Map(
@@ -59,6 +61,7 @@ export default function BookingResourceGrid({
                   resource={resource}
                   session={session}
                   billing={session ? billing[session.id] : undefined}
+                  now={now}
                   onPress={() => onResourcePress(resource)}
                 />
               );

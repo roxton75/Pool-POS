@@ -1,13 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable react-hooks/purity */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { RightPanel } from "../../components/layout";
-import { ThemedButton, ThemedText, ThemedCard } from "../../components/shared";
+import { ThemedText, ThemedCard } from "../../components/shared";
 import { Users } from "lucide-react-native";
 import { useDatabase } from "../../database";
 import {
@@ -16,6 +14,8 @@ import {
 } from "../../hooks/useLiveBookings";
 
 import { sessionService } from "../../services/session.service";
+import { useSessionTiming } from "../../hooks/useSessionTiming";
+import { getSessionTiming } from "../../stores/useSessionTimingStore";
 import { spacing } from "../../theme";
 
 import BookingHeader from "../../components/bookings/BookingHeader";
@@ -25,12 +25,14 @@ import ActiveSessionsSection from "../../components/bookings/ActiveSessionsSecti
 import StartSessionModal from "../../components/bookings/StartSessionModal";
 
 import type {
-  BillingSnapshot,
   BookingResource,
   Session,
   SessionAction,
 } from "../../components/bookings/types";
 import { useTheme } from "@/theme/ThemeProvider";
+
+// Show skeletons only on the first Bookings visit in this app session.
+let bookingsHasLoaded = false;
 
 export default function BookingsScreen() {
   const db = useDatabase();
@@ -79,18 +81,20 @@ export default function BookingsScreen() {
     [sessionRows],
   );
 
-  // Screen state
-  const [billing, setBilling] = useState<Record<string, BillingSnapshot>>({});
-
-  const [now, setNow] = useState(Date.now());
+  const { billing, now } = useSessionTiming(sessions);
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
-  const [resourcesLoaded, setResourcesLoaded] = useState(false);
+  const [resourcesLoaded, setResourcesLoaded] = useState(
+    () => bookingsHasLoaded,
+  );
 
   useEffect(() => {
     if (resourceQuery.data === undefined) return;
 
+    if (bookingsHasLoaded) return;
+
     // Keep skeleton visible briefly to avoid a flash.
     const timeout = setTimeout(() => {
+      bookingsHasLoaded = true;
       setResourcesLoaded(true);
     }, 600);
 
@@ -108,8 +112,6 @@ export default function BookingsScreen() {
   const [notes, setNotes] = useState("");
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   // Resource/session calculations
   const activeByResource = useMemo(() => {
     const map = new Map<string, Session>();
@@ -148,55 +150,6 @@ export default function BookingsScreen() {
   ).length;
 
   const totalCount = resources.length;
-
-  // Billing refresh
-  const refreshBilling = useCallback(async () => {
-    try {
-      const entries = await Promise.all(
-        sessions.map(async (session) => {
-          try {
-            const value = await sessionService.getBilling(db, session.id);
-
-            return [session.id, value] as const;
-          } catch {
-            return [session.id, null] as const;
-          }
-        }),
-      );
-
-      const nextBilling: Record<string, BillingSnapshot> = {};
-
-      for (const [id, value] of entries) {
-        if (value) {
-          nextBilling[id] = value;
-        }
-      }
-
-      setBilling(nextBilling);
-      setError(null);
-    } catch (err) {
-      console.error("[Bookings] Billing refresh failed", err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not refresh booking estimates.",
-      );
-    }
-  }, [db, sessions]);
-
-  useEffect(() => {
-    void refreshBilling();
-
-    const billingInterval = setInterval(() => void refreshBilling(), 5000);
-
-    const clockInterval = setInterval(() => setNow(Date.now()), 1000);
-
-    return () => {
-      clearInterval(billingInterval);
-      clearInterval(clockInterval);
-    };
-  }, [refreshBilling]);
 
   // Start session modal
   const openStartModal = useCallback(
@@ -338,25 +291,12 @@ export default function BookingsScreen() {
             resourceQuery.data !== undefined && sessionQuery.data !== undefined
           }
         />
-        {error ? (
-          <View style={styles.error}>
-            {/* <ThemedText color="error">{error}</ThemedText> */}
-            <ThemedText>{error}</ThemedText>
-
-            <ThemedButton
-              title="Retry billing refresh"
-              variant="outline"
-              size="sm"
-              onPress={() => void refreshBilling()}
-            />
-          </View>
-        ) : null}
-
         <BookingResourceGrid
           resources={resources}
           sessions={sessions}
           billing={billing}
           loading={!resourcesLoaded}
+          now={now}
           onResourcePress={handleResourcePress}
         />
 
@@ -407,12 +347,21 @@ export default function BookingsScreen() {
                 name: selectedResource.name,
                 ratePerHour: selectedResource.ratePerHour,
                 elapsedMinutes: Math.floor(
-                  (billing[activeByResource.get(selectedResource.id)?.id ?? ""]
-                    ?.elapsedSeconds ?? 0) / 60,
+                  ((() => {
+                    const session = activeByResource.get(selectedResource.id);
+                    return session
+                      ? (billing[session.id] ?? getSessionTiming(session, now))
+                          .billableSeconds
+                      : 0;
+                  })() / 60),
                 ),
-                amountDue:
-                  billing[activeByResource.get(selectedResource.id)?.id ?? ""]
-                    ?.totalAmount ?? 0,
+                amountDue: (() => {
+                  const session = activeByResource.get(selectedResource.id);
+                  return session
+                    ? (billing[session.id] ?? getSessionTiming(session, now))
+                        .totalAmount
+                    : 0;
+                })(),
                 status:
                   activeByResource.get(selectedResource.id)?.status === "paused"
                     ? "paused"

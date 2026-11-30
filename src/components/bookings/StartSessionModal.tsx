@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 // /* eslint-disable @typescript-eslint/no-unused-vars */
 // import { Image } from "expo-image";
 // import { Check, Gamepad2 } from "lucide-react-native";
