@@ -1,10 +1,11 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { Dot, UserRoundClock, Users } from "lucide-react-native";
+import { Users } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
-import { ThemedBadge, ThemedCard, ThemedText } from "../shared";
+import { ThemedCard, ThemedText } from "../shared";
 
 import { spacing, useTheme } from "../../theme";
+import { useDatabase } from "../../database";
+import { sessionService } from "../../services/session.service";
 
 import ActiveSessionCard from "./ActiveSessionCard";
 import type {
@@ -34,6 +35,15 @@ export default function ActiveSessionsSection({
   onSelectSession,
 }: Props) {
   const { colors } = useTheme();
+  const db = useDatabase();
+
+  const runReset = async (session: Session) => {
+    try {
+      await sessionService.reset(db, session.id);
+    } catch (err) {
+      console.error("[ActiveSessionsSection] Reset failed", err);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -43,24 +53,6 @@ export default function ActiveSessionsSection({
           <ThemedText variant="caption" color="secondary">
             Monitor running sessions and estimated charges.
           </ThemedText>
-        </View>
-
-        {/* <ThemedBadge
-          label={`${sessions.length} sessions`}
-          variant={sessions ? "info" : "active"}
-        /> */}
-        <View
-          style={[
-            styles.customerBadge,
-            {
-              backgroundColor: colors.surfaceSecondary,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <UserRoundClock size={14} color={colors.text.secondary} />
-
-          <ThemedText variant="caption">Session {sessions.length}</ThemedText>
         </View>
       </View>
 
@@ -90,6 +82,7 @@ export default function ActiveSessionsSection({
               busy={busySessionId === session.id}
               onAction={(action) => onAction(session, action)}
               onSelect={() => onSelectSession(session)}
+              onReset={() => runReset(session)}
             />
           ))}
         </View>
@@ -103,13 +96,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   heading: {
-    flex: 1,
     gap: spacing.xxs,
   },
   list: {
@@ -119,14 +108,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     paddingVertical: spacing.md,
-  },
-  customerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderWidth: 1,
-    borderRadius: 20,
   },
 });

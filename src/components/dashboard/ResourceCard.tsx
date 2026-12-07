@@ -14,6 +14,7 @@ import Reanimated, {
 
 import { darkColors, lightColors, spacing, useTheme } from "../../theme";
 import { getSessionTiming } from "../../stores/useSessionTimingStore";
+import { formatTime12Hour } from "../../utils/formatTime";
 import type { Session } from "../../types/session";
 
 export type ResourceStatus =
@@ -31,6 +32,7 @@ export interface ResourceCardProps {
   // Optional live session data for real-time timer & billing
   session?: {
     startedAt: string;
+    originalStartedAt?: string;
     updatedAt: string;
     totalPausedSeconds: number;
     rateSnapshot: number;
@@ -64,17 +66,6 @@ function formatDuration(totalSeconds: number) {
   return [hours, minutes, remainder]
     .map((part) => String(part).padStart(2, "0"))
     .join(":");
-}
-
-function formatTime12Hour(value?: string | null): string {
-  if (!value) return "--:--";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "--:--";
-  return date.toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
 }
 
 export default function ResourceCard({
@@ -152,7 +143,7 @@ export default function ResourceCard({
               </ThemedText>
 
               <ThemedText color="secondary" variant="caption">
-                Started at {formatTime12Hour(session?.startedAt ?? null)}
+                Started at {formatTime12Hour(session?.originalStartedAt ?? session?.startedAt ?? null)}
               </ThemedText>
 
               <ThemedText color="secondary" variant="caption">

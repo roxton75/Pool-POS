@@ -145,19 +145,8 @@ export default function KpiCard({
 
   const iconColors =
     mode === "dark"
-      ? [
-          darkColors.accent,
-          darkColors.accentSecondary,
-          darkColors.sage,
-          darkColors.gold,
-        ]
-      : [
-          lightColors.accent,
-          lightColors.accentSecondary,
-          lightColors.sage,
-          lightColors.gold,
-        ];
-
+      ? [darkColors.accent, darkColors.accentSecondary, darkColors.sage, darkColors.gold]
+      : [lightColors.accent, lightColors.accentSecondary, lightColors.sage, lightColors.gold];
   const iconColor =
     iconColors[
       [
@@ -183,7 +172,7 @@ export default function KpiCard({
         </Reanimated.View>
       </View>
 
-      <AnimatedCounter value={value} ready={ready} variant="display" />
+      <AnimatedCounter value={value} ready variant="display" />
 
       <ThemedText variant="caption" color="muted">
         {description}

@@ -20,6 +20,7 @@ export interface ThemedTextProps extends Omit<TextProps, "style"> {
   variant?: keyof typeof typography;
   color?: ThemeTextColor;
   style?: StyleProp<TextStyle>;
+  onLayout?: (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => void;
 }
 
 export function ThemedText({
@@ -27,6 +28,7 @@ export function ThemedText({
   color = "primary",
   style,
   children,
+  onLayout,
   ...props
 }: ThemedTextProps) {
   const { progress } = useTheme();
@@ -78,6 +80,7 @@ export function ThemedText({
     <Reanimated.Text
       {...props}
       style={[typography[variant], animatedColor, style]}
+      onLayout={onLayout}
     >
       {children}
     </Reanimated.Text>

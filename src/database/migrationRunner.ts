@@ -1008,6 +1008,31 @@ WHERE id = 'res_ps5_01';
 PRAGMA user_version = 7;
 `;
 
+const MIGRATION_8_ORIGINAL_STARTED_AT = `
+-- Q-Zone Manager: Add original_started_at column for reset tracking
+-- Version: 8
+
+PRAGMA foreign_keys = ON;
+
+-- Step 1: Add column without default (SQLite doesn't allow non-constant defaults in ALTER TABLE)
+ALTER TABLE sessions ADD COLUMN original_started_at TEXT;
+
+-- Step 2: Backfill existing sessions from started_at
+UPDATE sessions
+SET original_started_at = started_at,
+    updated_at = datetime('now')
+WHERE original_started_at IS NULL OR original_started_at = '';
+
+-- Step 3: Make column NOT NULL after backfill
+-- SQLite doesn't support ALTER TABLE ALTER COLUMN, so we enforce via application logic
+-- New sessions will have original_started_at set at creation time (see sessionRepository.create)
+
+-- Step 4: Create index for original_started_at queries
+CREATE INDEX IF NOT EXISTS idx_sessions_original_started_at ON sessions(original_started_at);
+
+PRAGMA user_version = 8;
+`;
+
 type Migration = {
   version: number;
   name: string;
@@ -1033,6 +1058,11 @@ const MIGRATIONS: Migration[] = [
     version: 7,
     name: "007_resource_pricing",
     sql: MIGRATION_7_RESOURCE_PRICING,
+  },
+  {
+    version: 8,
+    name: "008_original_started_at",
+    sql: MIGRATION_8_ORIGINAL_STARTED_AT,
   },
 ];
 

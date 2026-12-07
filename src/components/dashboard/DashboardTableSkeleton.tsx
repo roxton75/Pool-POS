@@ -1,6 +1,10 @@
 /* eslint-disable react-hooks/static-components */
 /* eslint-disable react-hooks/refs */
 import { StyleSheet, View } from "react-native";
+import Reanimated, {
+  interpolateColor,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 
 import { darkColors, lightColors, spacing, useTheme } from "../../theme";
 
@@ -9,20 +13,34 @@ const skeletonBlocks = [100, 100, 85, 75, 65, 65];
 const ROW_COUNT = 3;
 
 export default function DashboardTableSkeleton() {
-  const { mode } = useTheme();
+  const { progress } = useTheme();
 
-  const skeletonColor =
-    mode === "dark" ? darkColors.border : lightColors.border;
+  const skeletonStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.border, lightColors.border],
+    ),
+  }));
+
+  const borderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.border, lightColors.border],
+    ),
+  }));
 
   return (
-    <View style={styles.tableSkeleton}>
+    <Reanimated.View style={[styles.tableSkeleton, borderStyle]}>
       <View style={styles.headerRow}>
         {skeletonBlocks.map((width, index) => (
-          <View
+          <Reanimated.View
             key={`header-${index}`}
             style={[
               styles.skeletonBlock,
-              { width, backgroundColor: skeletonColor },
+              { width },
+              skeletonStyle,
             ]}
           />
         ))}
@@ -31,24 +49,24 @@ export default function DashboardTableSkeleton() {
       {Array.from({ length: ROW_COUNT }).map((_, rowIndex) => (
         <View key={`row-${rowIndex}`} style={styles.dataRow}>
           {skeletonBlocks.map((width, colIndex) => (
-            <View
+            <Reanimated.View
               key={`cell-${rowIndex}-${colIndex}`}
               style={[
                 styles.skeletonBlock,
-                { width, backgroundColor: skeletonColor },
+                { width },
+                skeletonStyle,
               ]}
             />
           ))}
         </View>
       ))}
-    </View>
+    </Reanimated.View>
   );
 }
 
 const styles = StyleSheet.create({
   tableSkeleton: {
     borderWidth: 1,
-    borderColor: darkColors.border,
     borderRadius: 12,
     padding: spacing.md,
     gap: spacing.lg,

@@ -63,7 +63,8 @@ function sessionsMatch(current: Session[], next: Session[]): boolean {
         session.startedAt === candidate.startedAt &&
         session.updatedAt === candidate.updatedAt &&
         session.totalPausedSeconds === candidate.totalPausedSeconds &&
-        session.rateSnapshot === candidate.rateSnapshot
+        session.rateSnapshot === candidate.rateSnapshot &&
+        session.notes === candidate.notes
       );
     })
   );

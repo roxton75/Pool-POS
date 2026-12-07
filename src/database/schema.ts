@@ -23,6 +23,7 @@ export const sessions = sqliteTable("sessions", {
   rateSnapshot: integer("rate_snapshot").notNull().default(0),
   gracePeriodSnapshot: integer("grace_period_snapshot").notNull().default(12),
   startedAt: text("started_at").notNull(),
+  originalStartedAt: text("original_started_at"),
   endedAt: text("ended_at"),
   totalPausedSeconds: integer("total_paused_seconds").notNull().default(0),
   totalAmount: integer("total_amount").notNull().default(0),
@@ -50,6 +51,13 @@ export const bills = sqliteTable("bills", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey().notNull(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export type ResourceRow = typeof resources.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type SessionPauseRow = typeof sessionPauses.$inferSelect;
+export type SettingRow = typeof settings.$inferSelect;

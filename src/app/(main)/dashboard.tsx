@@ -886,6 +886,7 @@ export default function DashboardScreen() {
               session && (sessionStatus === "active" || sessionStatus === "paused")
                 ? {
                     startedAt: session.startedAt,
+                    originalStartedAt: session.originalStartedAt ?? session.startedAt,
                     updatedAt: session.updatedAt,
                     totalPausedSeconds: session.totalPausedSeconds ?? 0,
                     rateSnapshot: session.rateSnapshot,

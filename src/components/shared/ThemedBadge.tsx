@@ -120,6 +120,7 @@ export function ThemedBadge({
     accent: [darkColors.accent, lightColors.accent],
     active: [activeColors.dark.foreground, activeColors.light.foreground],
   } as const;
+  const iconColor = foregrounds[variant][mode === "dark" ? 0 : 1];
 
   const containerAnimatedStyle = useAnimatedStyle(() => {
     const palette = palettes[variant];
@@ -153,29 +154,6 @@ export function ThemedBadge({
     opacity: isActive ? 0.65 + pulse.value * 0.35 : 1,
   }));
 
-  const iconColor =
-    variant === "active"
-      ? mode === "dark"
-        ? activeColors.dark.foreground
-        : activeColors.light.foreground
-      : mode === "dark"
-        ? {
-            success: darkColors.status.available,
-            warning: darkColors.status.occupied,
-            error: darkColors.status.error,
-            info: darkColors.status.paused,
-            neutral: darkColors.text.secondary,
-            accent: darkColors.accent,
-          }[variant]
-        : {
-            success: lightColors.status.available,
-            warning: lightColors.status.occupied,
-            error: lightColors.status.error,
-            info: lightColors.status.paused,
-            neutral: lightColors.text.secondary,
-            accent: lightColors.accent,
-          }[variant];
-
   return (
     <Reanimated.View
       style={[
@@ -195,13 +173,7 @@ export function ThemedBadge({
         />
       )}
 
-      {showIcon && (
-        <Icon
-          size={size === "sm" ? 11 : 13}
-          strokeWidth={2.2}
-          color={iconColor}
-        />
-      )}
+      {showIcon && <Icon size={size === "sm" ? 11 : 13} strokeWidth={2.2} color={iconColor} />}
 
       <Reanimated.Text
         style={[typography.caption, styles.label, foregroundAnimatedStyle]}

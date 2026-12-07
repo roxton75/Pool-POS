@@ -1,6 +1,6 @@
 import { Bell, Moon, Sun } from "lucide-react-native";
 import { Image, Pressable, StyleSheet, View } from "react-native";
-import Animated, {
+import Reanimated, {
   interpolateColor,
   useAnimatedStyle,
 } from "react-native-reanimated";
@@ -10,11 +10,11 @@ import { darkColors, lightColors } from "../../theme/colors";
 import type { TopHeaderProps } from "./layout.types";
 
 export default function TopHeader({
-  themeMode,
   onToggleTheme,
   onLogoPress,
 }: TopHeaderProps) {
-  const { progress } = useTheme();
+  const { progress, mode } = useTheme();
+  const colors = mode === "dark" ? darkColors : lightColors;
 
   const headerStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -69,7 +69,7 @@ export default function TopHeader({
   });
 
   return (
-    <Animated.View style={[styles.header, headerStyle]}>
+    <Reanimated.View style={[styles.header, headerStyle]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Toggle sidebar"
@@ -79,28 +79,28 @@ export default function TopHeader({
           pressed && styles.logoPressed,
         ]}
       >
-        <Animated.View style={[styles.logoPlaceholder, logoBackgroundStyle]}>
+        <Reanimated.View style={[styles.logoPlaceholder, logoBackgroundStyle]}>
           <Image
             source={require("../../../assets/logos/enhanced.avif")}
             style={styles.logoImage}
             resizeMode="cover"
           />
-        </Animated.View>
+        </Reanimated.View>
 
         <View style={styles.brandText}>
-          <Animated.Text style={[styles.brand, primaryTextStyle]}>
+          <Reanimated.Text style={[styles.brand, primaryTextStyle]}>
             Q-Zone
-          </Animated.Text>
-          <Animated.Text style={[styles.subtitle, secondaryTextStyle]}>
+          </Reanimated.Text>
+          <Reanimated.Text style={[styles.subtitle, secondaryTextStyle]}>
             Pool POS Manager
-          </Animated.Text>
+          </Reanimated.Text>
         </View>
       </Pressable>
 
       <View style={styles.actions}>
-        <Animated.Text style={[styles.date, secondaryTextStyle]}>
+        <Reanimated.Text style={[styles.date, secondaryTextStyle]}>
           {date}
-        </Animated.Text>
+        </Reanimated.Text>
 
         <Pressable
           accessibilityRole="button"
@@ -111,18 +111,14 @@ export default function TopHeader({
             pressed && styles.pressed,
           ]}
         >
-          <Animated.View
+          <Reanimated.View
             style={[
               StyleSheet.absoluteFill,
               buttonStyle,
               styles.buttonBackground,
             ]}
           />
-          {themeMode === "dark" ? (
-            <Sun size={18} color={darkColors.text.primary} />
-          ) : (
-            <Moon size={18} color={lightColors.text.primary} />
-          )}
+          {mode === "dark" ? <Sun size={18} color={colors.text.primary} /> : <Moon size={18} color={colors.text.primary} />}
         </Pressable>
 
         <Pressable
@@ -133,24 +129,17 @@ export default function TopHeader({
             pressed && styles.pressed,
           ]}
         >
-          <Animated.View
+          <Reanimated.View
             style={[
               StyleSheet.absoluteFill,
               buttonStyle,
               styles.buttonBackground,
             ]}
           />
-          <Bell
-            size={18}
-            color={
-              themeMode === "dark"
-                ? darkColors.text.primary
-                : lightColors.text.primary
-            }
-          />
+          <Bell size={18} color={colors.text.primary} />
         </Pressable>
       </View>
-    </Animated.View>
+    </Reanimated.View>
   );
 }
 

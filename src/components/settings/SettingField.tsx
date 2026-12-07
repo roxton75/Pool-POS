@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { ThemedCard, ThemedInput, ThemedSelect, ThemedSwitch, ThemedText } from "../shared";
-import { spacing } from "../../theme";
+import { spacing, useTheme } from "../../theme";
 import type { SettingDefinition, SettingValue } from "./types";
 
 type Props = {
@@ -13,10 +13,12 @@ type Props = {
 
 export default function SettingField({ definition, value, onChange, disabled }: Props) {
   const stringValue = String(value ?? "");
+  const { colors } = useTheme();
+
   return (
-    <ThemedCard padding="md" style={styles.card}>
+    <View style={styles.wrapper}>
       {definition.type === "switch" ? (
-        <View style={styles.switchRow}>
+        <View style={styles.row}>
           <View style={styles.flex}>
             <ThemedText variant="subtitle">{definition.label}</ThemedText>
             {!!definition.help && <ThemedText color="secondary" variant="caption">{definition.help}</ThemedText>}
@@ -57,12 +59,12 @@ export default function SettingField({ definition, value, onChange, disabled }: 
           ) : undefined}
         />
       )}
-    </ThemedCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm },
-  switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  wrapper: { gap: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   flex: { flex: 1, gap: spacing.xs },
 });

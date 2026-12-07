@@ -34,8 +34,7 @@ export default function Sidebar({
   collapsed,
   onNavigate,
 }: SidebarProps) {
-  const { progress } = useTheme();
-  const { mode } = useTheme();
+  const { progress, mode } = useTheme();
   const colors = mode === "dark" ? darkColors : lightColors;
 
   const [width] = useState(() => new Animated.Value(collapsed ? 68 : 170));
@@ -99,6 +98,7 @@ export default function Sidebar({
     ),
   }));
 
+
   const iconTranslate = collapseProgress.interpolate({
     inputRange: [0, 1.25],
     outputRange: [0, 4.5],
@@ -151,11 +151,7 @@ export default function Sidebar({
                     { transform: [{ translateX: iconTranslate }] },
                   ]}
                 >
-                  <Icon
-                    size={19}
-                    strokeWidth={1.9}
-                    color={active ? colors.gold : colors.text.secondary}
-                  />
+                  <Icon size={19} strokeWidth={1.9} color={active ? colors.gold : colors.text.secondary} />
                 </Animated.View>
 
                 <Animated.View
@@ -214,11 +210,7 @@ export default function Sidebar({
                     { transform: [{ translateX: iconTranslate }] },
                   ]}
                 >
-                  <Settings
-                    size={19}
-                    strokeWidth={1.9}
-                    color={active ? colors.gold : colors.text.secondary}
-                  />
+                  <Settings size={19} strokeWidth={1.9} color={active ? colors.gold : colors.text.secondary} />
                 </Animated.View>
 
                 <Animated.View

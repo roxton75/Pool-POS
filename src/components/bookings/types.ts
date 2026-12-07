@@ -16,6 +16,6 @@ export type BillingSnapshot = {
   totalAmount: number;
 };
 
-export type SessionAction = "pause" | "resume" | "complete" | "cancel";
+export type SessionAction = "pause" | "resume" | "complete" | "cancel" | "reset";
 
 export type { Session };

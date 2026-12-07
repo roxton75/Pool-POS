@@ -11,6 +11,7 @@ export interface Session {
   rateSnapshot: number;
   gracePeriodSnapshot: number;
   startedAt: string;
+  originalStartedAt: string;
   endedAt: string | null;
   totalPausedSeconds: number;
   totalAmount: number;

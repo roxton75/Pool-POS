@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   Clock3,
   Pause,
@@ -8,16 +7,21 @@ import {
   IndianRupee,
   Trash2,
   Phone,
-  Wallet,
   WalletMinimal,
+  RotateCcw,
 } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import type React from "react";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 
-import { ThemedBadge, ThemedButton, ThemedCard, ThemedText } from "../shared";
-
+import { ThemedButton, ThemedCard, ThemedText, ThemedBadge } from "../shared";
 import { spacing, useTheme } from "../../theme";
+import { darkColors, lightColors } from "../../theme/colors";
 import { getSessionTiming } from "../../stores/useSessionTimingStore";
+import { formatTime12Hour } from "../../utils/formatTime";
 import type {
   BillingSnapshot,
   BookingResource,
@@ -33,6 +37,8 @@ type Props = {
   busy: boolean;
   onAction: (action: SessionAction) => void;
   onSelect: () => void;
+  onReset?: () => void;
+  onLayout?: (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => void;
 };
 
 const money = (amount: number) =>
@@ -56,19 +62,48 @@ export default function ActiveSessionCard({
   now,
   busy,
   onAction,
+  onReset,
+  onLayout,
 }: Props) {
-  const { colors } = useTheme();
-
+  const { progress } = useTheme();
   const isPaused = session.status === "paused";
 
   const timing = billing ?? getSessionTiming(session, now);
   const elapsedSeconds = timing.billableSeconds;
   const estimatedAmount = timing.totalAmount;
 
+  const resetMatches = session.notes?.matchAll(/\{"resetAt":"([^"]+)"\}/g);
+  const resetAt = resetMatches
+    ? (Array.from(resetMatches).pop()?.[1] ?? null)
+    : null;
+
+  const badgeAnimatedStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.surfaceSecondary, lightColors.surfaceSecondary],
+    ),
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.border, lightColors.border],
+    ),
+  }));
+
+  const badgeTextAnimatedStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.text.secondary, lightColors.text.secondary],
+    ),
+  }));
+
+  const iconAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: 1,
+  }));
+
   return (
-    <ThemedCard padding="lg" style={styles.card}>
-      {/* Header */}
-      {/* Header */}
+    <ThemedCard padding="lg" style={styles.card} onLayout={(e) => console.log('card layout:', session.id, e.nativeEvent.layout)}>
       <View style={styles.header}>
         <View style={styles.title}>
           <ThemedText variant="subtitle">
@@ -78,24 +113,19 @@ export default function ActiveSessionCard({
           <ThemedText variant="caption" color="secondary">
             {session.bookingNumber}
           </ThemedText>
+
+          <ThemedText variant="caption" color="secondary">
+            Started at {formatTime12Hour(session.originalStartedAt)}
+          </ThemedText>
         </View>
 
         <View style={styles.headerBadges}>
-          <View
-            style={[
-              styles.customerBadge,
-              {
-                backgroundColor: colors.surfaceSecondary,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Users size={14} color={colors.text.secondary} />
-
-            <ThemedText variant="label">
+          <Animated.View style={[styles.customerBadge, badgeAnimatedStyle]}>
+            <Users size={14} color={darkColors.text.secondary} />
+            <Animated.Text style={[styles.badgeText, badgeTextAnimatedStyle]}>
               {session.customerName || "Walk-in"}
-            </ThemedText>
-          </View>
+            </Animated.Text>
+          </Animated.View>
 
           <ThemedBadge
             size="md"
@@ -105,52 +135,68 @@ export default function ActiveSessionCard({
         </View>
       </View>
 
-      {/* Primary information */}
       <View style={styles.metrics}>
         <Metric
           label="Duration"
           value={formatDuration(elapsedSeconds)}
-          icon={<Clock3 size={15} color={colors.text.secondary} />}
+          icon={<Clock3 size={15} color={darkColors.text.secondary} />}
         />
 
         <Metric
           label="Estimated amount"
           value={money(estimatedAmount)}
-          icon={<WalletMinimal size={15} color={colors.text.secondary} />}
+          icon={<WalletMinimal size={15} color={darkColors.text.secondary} />}
         />
-        {/* Hourly rate */}
+
         <Metric
           label="Hourly Rate"
           value={money(session.rateSnapshot)}
-          icon={<IndianRupee size={15} color={colors.text.secondary} />}
+          icon={<IndianRupee size={15} color={darkColors.text.secondary} />}
         />
+
         <Metric
           label="Phone Number"
           value={session.customerPhone || "Not provided"}
-          icon={<Phone size={14} color={colors.text.secondary} />}
+          icon={<Phone size={14} color={darkColors.text.secondary} />}
         />
+
+        {resetAt && (
+          <Metric
+            label="Reset at"
+            value={formatTime12Hour(resetAt)}
+            icon={<Clock3 size={15} color={darkColors.text.secondary} />}
+          />
+        )}
       </View>
 
-      {/* Actions */}
       <View style={styles.actions}>
         <ThemedButton
           title={isPaused ? "Resume" : "Pause"}
           size="sm"
-          variant={isPaused ? "primary" : "secondary"}
+          variant="primary"
           leftIcon={isPaused ? <Play size={14} /> : <Pause size={14} />}
-          disabled={busy}
-          loading={busy}
           onPress={() => onAction(isPaused ? "resume" : "pause")}
         />
 
         <ThemedButton
           title="Complete"
           size="sm"
-          variant="outline"
+          variant="secondary"
           leftIcon={<Square size={13} />}
           disabled={busy}
           onPress={() => onAction("complete")}
         />
+
+        {onReset && (
+          <ThemedButton
+            title="Reset"
+            size="sm"
+            leftIcon={<RotateCcw size={13} />}
+            variant="outline"
+            disabled={busy}
+            onPress={onReset}
+          />
+        )}
 
         <View style={styles.cancelAction}>
           <ThemedButton
@@ -180,7 +226,6 @@ function Metric({
     <View style={styles.metric}>
       <View style={styles.metricLabel}>
         {icon}
-
         <ThemedText variant="caption" color="secondary">
           {label}
         </ThemedText>
@@ -197,19 +242,16 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
   },
-
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
   },
-
   title: {
     flex: 1,
     gap: spacing.xxs,
   },
-
   headerBadges: {
     flexDirection: "row",
     alignItems: "center",
@@ -217,7 +259,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: spacing.xs,
   },
-
   customerBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -227,12 +268,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 20,
   },
-
+  badgeText: {
+    fontSize: 13,
+  },
   metrics: {
     flexDirection: "row",
     gap: spacing.sm,
   },
-
   metric: {
     flex: 1,
     minWidth: 0,
@@ -244,26 +286,17 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: "center",
   },
-
   metricLabel: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
   },
-
-  rateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: spacing.sm,
   },
-
   cancelAction: {
     marginLeft: "auto",
   },

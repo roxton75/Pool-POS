@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Reanimated, { useAnimatedStyle, interpolateColor } from "react-native-reanimated";
 import { Check, ChevronDown, X } from "lucide-react-native";
 
 import {
@@ -35,33 +36,38 @@ export function ThemedSelect({
   label,
   helperText,
 }: ThemedSelectProps) {
-  const { mode } = useTheme();
-  const [visible, setVisible] = useState(false);
+  const { progress, mode } = useTheme();
   const palette = mode === "dark" ? darkColors : lightColors;
+  const [visible, setVisible] = useState(false);
   const selected = options.find((option) => option.value === value);
+
+  const triggerStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.value, [0, 1], [darkColors.surface, lightColors.surface]),
+    borderColor: interpolateColor(progress.value, [0, 1], [darkColors.border, lightColors.border]),
+    opacity: disabled ? 0.55 : 1,
+  }));
+
+  const optionActiveStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.value, [0, 1], [darkColors.surfaceSecondary, lightColors.surfaceSecondary]),
+  }));
 
   return (
     <View style={styles.container}>
       {!!label && <ThemedText variant="label">{label}</ThemedText>}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled, expanded: visible }}
-        disabled={disabled}
-        onPress={() => setVisible(true)}
-        style={[
-          styles.trigger,
-          {
-            backgroundColor: palette.surface,
-            borderColor: palette.border,
-            opacity: disabled ? 0.55 : 1,
-          },
-        ]}
-      >
-        <ThemedText color={selected ? "primary" : "muted"}>
-          {selected?.label ?? placeholder}
-        </ThemedText>
-        <ChevronDown size={18} color={palette.text.secondary} />
-      </Pressable>
+      <Reanimated.View style={[styles.trigger, triggerStyle]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled, expanded: visible }}
+          disabled={disabled}
+          onPress={() => setVisible(true)}
+          style={styles.triggerInner}
+        >
+          <ThemedText color={selected ? "primary" : "muted"}>
+            {selected?.label ?? placeholder}
+          </ThemedText>
+          <ChevronDown size={18} color={palette.text.secondary} />
+        </Pressable>
+      </Reanimated.View>
       {!!helperText && (
         <ThemedText color="secondary" variant="caption">
           {helperText}
@@ -77,10 +83,7 @@ export function ThemedSelect({
         <Pressable style={styles.backdrop} onPress={() => setVisible(false)}>
           <Pressable
             onPress={(event) => event.stopPropagation()}
-            style={[
-              styles.sheet,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
+            style={[styles.sheet, { backgroundColor: palette.surface, borderColor: palette.border }]}
           >
             <View style={styles.sheetHeader}>
               <ThemedText variant="subtitle">
@@ -98,20 +101,21 @@ export function ThemedSelect({
               {options.map((option) => {
                 const active = option.value === value;
                 return (
-                  <Pressable
+                  <Reanimated.View
                     key={option.value}
-                    onPress={() => {
-                      onChange(option.value);
-                      setVisible(false);
-                    }}
-                    style={[
-                      styles.option,
-                      active && { backgroundColor: palette.surfaceSecondary },
-                    ]}
+                    style={[styles.option, active && optionActiveStyle]}
                   >
-                    <ThemedText>{option.label}</ThemedText>
-                    {active && <Check size={18} color={palette.accent} />}
-                  </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        onChange(option.value);
+                        setVisible(false);
+                      }}
+                      style={styles.optionInner}
+                    >
+                      <ThemedText>{option.label}</ThemedText>
+                      {active && <Check size={18} color={palette.accent} />}
+                    </Pressable>
+                  </Reanimated.View>
                 );
               })}
             </ScrollView>
@@ -129,6 +133,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  triggerInner: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -155,6 +165,12 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  optionInner: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

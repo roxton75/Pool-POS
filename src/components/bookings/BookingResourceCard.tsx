@@ -15,6 +15,8 @@ type Props = {
   onPress: () => void;
 };
 
+export const BOOKING_RESOURCE_CARD_HEIGHT = 160;
+
 const money = (amount: number) =>
   `₹${Math.max(0, Math.ceil(amount)).toLocaleString("en-IN")}`;
 
@@ -79,7 +81,8 @@ export default function BookingResourceCard({
 
   const image = getResourceImage(resource.name);
 
-  const timing = session && now ? billing ?? getSessionTiming(session, now) : undefined;
+  const timing =
+    session && now ? (billing ?? getSessionTiming(session, now)) : undefined;
   const elapsedSeconds = timing?.billableSeconds ?? 0;
   const estimatedAmount = timing?.totalAmount ?? 0;
 
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   card: {
-    height: 160,
+    height: BOOKING_RESOURCE_CARD_HEIGHT,
     flexDirection: "row",
     overflow: "hidden",
     justifyContent: "space-between",

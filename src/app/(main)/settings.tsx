@@ -21,7 +21,6 @@ import {
 import {
   DatabaseInfoCard,
   ResourceRateCard,
-  SettingField,
   SettingsCategoryContent,
   SettingsSidebar,
   type CategoryId,
@@ -168,33 +167,6 @@ const DEFINITIONS: Record<CategoryId, SettingDefinition[]> = {
       suffix: "₹ / hr",
     },
   ],
-  // billing: [
-  //   {
-  //     key: "grace_period_minutes",
-  //     label: "Grace Period",
-  //     type: "number",
-  //     min: 0,
-  //     max: 60,
-  //     suffix: "min",
-  //   },
-  //   {
-  //     key: "minimum_charge",
-  //     label: "Minimum Charge",
-  //     type: "number",
-  //     min: 0,
-  //     suffix: "₹",
-  //   },
-  //   {
-  //     key: "round_up_to",
-  //     label: "Round Up To",
-  //     type: "select",
-  //     options: [
-  //       { label: "Nearest ₹1 (round up)", value: "1" },
-  //       { label: "Nearest ₹5 (round up)", value: "5" },
-  //       { label: "Nearest ₹10 (round up)", value: "10" },
-  //     ],
-  //   },
-  // ],
   billing: [
     {
       key: "initial_grace_minutes",
@@ -351,7 +323,7 @@ function parseStoredValue(value: string): SettingValue {
 
 export default function SettingsScreen() {
   const db = useDatabase();
-  const { setMode } = useTheme();
+  const { setMode, mode } = useTheme();
   const [category, setCategory] = useState<CategoryId>("general");
   const [settings, setSettings] = useState<SettingMap>(DEFAULTS);
   const [savedSettings, setSavedSettings] = useState<SettingMap>(DEFAULTS);
@@ -480,7 +452,7 @@ export default function SettingsScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: mode === "dark" ? "#111111" : "#F3F5F4" }]}>
       <View style={styles.pageHeader}>
         <ThemedText variant="heading1">Settings</ThemedText>
         <ThemedText color="secondary" variant="bodySmall">

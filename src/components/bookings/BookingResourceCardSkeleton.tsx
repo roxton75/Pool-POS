@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 import { ThemedCard } from "../shared";
 import { spacing, useTheme } from "../../theme";
 
+import { BOOKING_RESOURCE_CARD_HEIGHT } from "./BookingResourceCard";
+
 export default function BookingResourceCardSkeleton() {
   const { colors } = useTheme();
   const opacity = useRef(new Animated.Value(0.45)).current;
@@ -79,7 +81,7 @@ export default function BookingResourceCardSkeleton() {
 const styles = StyleSheet.create({
   card: {
     width: 340,
-    height: 160,
+    height: BOOKING_RESOURCE_CARD_HEIGHT,
     flexDirection: "row",
     justifyContent: "space-between",
     gap: spacing.sm,

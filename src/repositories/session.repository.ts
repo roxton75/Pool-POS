@@ -27,6 +27,26 @@ export interface SessionPauseRow {
   resumed_at: string | null;
 }
 
+interface SessionRow {
+  id: string;
+  booking_number: string;
+  resource_id: string;
+  customer_id: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  status: SessionStatus;
+  rate_snapshot: number;
+  grace_period_snapshot: number;
+  started_at: string;
+  original_started_at: string | null;
+  ended_at: string | null;
+  total_paused_seconds: number;
+  total_amount: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 function mapSession(row: SessionRow): Session {
   return {
     id: row.id,
@@ -39,6 +59,7 @@ function mapSession(row: SessionRow): Session {
     rateSnapshot: row.rate_snapshot,
     gracePeriodSnapshot: row.grace_period_snapshot,
     startedAt: row.started_at,
+    originalStartedAt: row.original_started_at ?? row.started_at,
     endedAt: row.ended_at,
     totalPausedSeconds: row.total_paused_seconds,
     totalAmount: row.total_amount,
@@ -51,7 +72,7 @@ function mapSession(row: SessionRow): Session {
 const SESSION_SELECT = `SELECT
   id, booking_number, resource_id, customer_id, customer_name,
   customer_phone, status, rate_snapshot, grace_period_snapshot,
-  started_at, ended_at, total_paused_seconds, total_amount,
+  started_at, original_started_at, ended_at, total_paused_seconds, total_amount,
   notes, created_at, updated_at
 FROM sessions`;
 
@@ -75,8 +96,8 @@ export const sessionRepository = {
       `INSERT INTO sessions (
         id, booking_number, resource_id, customer_id, customer_name,
         customer_phone, status, rate_snapshot, grace_period_snapshot,
-        started_at, total_paused_seconds, total_amount, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, 0, 0, ?)`,
+        started_at, original_started_at, total_paused_seconds, total_amount, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, 0, 0, ?)`,
       input.id,
       input.bookingNumber,
       input.resourceId,
@@ -86,6 +107,7 @@ export const sessionRepository = {
       input.rateSnapshot,
       input.gracePeriodSnapshot,
       input.startedAt,
+      input.startedAt, // original_started_at = startedAt at creation
       input.notes,
     );
   },
@@ -175,7 +197,12 @@ export const sessionRepository = {
     sessionId: string,
     status: SessionStatus,
     updatedAt: string,
-    extra?: { endedAt?: string | null; totalPausedSeconds?: number; totalAmount?: number },
+    extra?: {
+      endedAt?: string | null;
+      totalPausedSeconds?: number;
+      totalAmount?: number;
+      startedAt?: string;
+    },
   ): Promise<void> {
     await db.runAsync(
       `UPDATE sessions
@@ -183,12 +210,14 @@ export const sessionRepository = {
            ended_at = COALESCE(?, ended_at),
            total_paused_seconds = COALESCE(?, total_paused_seconds),
            total_amount = COALESCE(?, total_amount),
+           started_at = COALESCE(?, started_at),
            updated_at = ?
        WHERE id = ?`,
       status,
       extra?.endedAt ?? null,
       extra?.totalPausedSeconds ?? null,
       extra?.totalAmount ?? null,
+      extra?.startedAt ?? null,
       updatedAt,
       sessionId,
     );

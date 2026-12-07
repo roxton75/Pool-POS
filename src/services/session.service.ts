@@ -345,4 +345,64 @@ export const sessionService = {
     if (!updated) throw new Error("Session could not be loaded.");
     return updated;
   },
+
+  // Reset guard to prevent concurrent/duplicate resets
+  resetInProgress: false,
+
+  async reset(db: SQLiteDatabase, sessionId: string): Promise<Session> {
+    if (this.resetInProgress) {
+      throw new Error("Reset already in progress");
+    }
+    this.resetInProgress = true;
+
+    try {
+      const now = new Date().toISOString();
+
+      // Use a single transaction for all operations
+      await db.withTransactionAsync(async () => {
+        const session = await sessionRepository.getById(db, sessionId);
+        if (!session) throw new Error("Session not found.");
+        if (session.status === "completed" || session.status === "cancelled") {
+          throw new Error("Completed or cancelled sessions cannot be reset.");
+        }
+
+        // Close any open pause
+        const totals = await getPauseTotals(db, sessionId, now);
+        if (totals.hasOpenPause) {
+          await sessionRepository.closeOpenPause(db, sessionId, now);
+        }
+
+        // Store reset timestamp in notes (append to existing)
+        const resetInfo = JSON.stringify({ resetAt: now });
+        const updatedNotes = session.notes
+          ? `${session.notes} | ${resetInfo}`
+          : resetInfo;
+
+        // Reset session to new start time (startedAt changes, originalStartedAt stays)
+        // Keep accumulated paused seconds
+        // Combine all updates in a single SQL statement to avoid nested transaction issues
+        await db.runAsync(
+          `UPDATE sessions
+           SET status = 'active',
+               started_at = ?,
+               total_paused_seconds = ?,
+               total_amount = 0,
+               notes = ?,
+               updated_at = ?
+           WHERE id = ?`,
+          now,
+          totals.pausedSeconds,
+          updatedNotes,
+          now,
+          sessionId,
+        );
+      });
+
+      const updated = await sessionRepository.getById(db, sessionId);
+      if (!updated) throw new Error("Session could not be loaded.");
+      return updated;
+    } finally {
+      this.resetInProgress = false;
+    }
+  },
 };

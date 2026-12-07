@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import Animated, {
+import Reanimated, {
   interpolateColor,
   useAnimatedStyle,
 } from "react-native-reanimated";
@@ -16,6 +16,20 @@ export default function BottomStatusBar({
   isOnline = false,
 }: BottomStatusBarProps) {
   const { progress } = useTheme();
+
+  const statusDotStyle = useAnimatedStyle(() => ({
+    backgroundColor: isOnline
+      ? interpolateColor(
+          progress.value,
+          [0, 1],
+          [darkColors.status.available, lightColors.status.available],
+        )
+      : interpolateColor(
+          progress.value,
+          [0, 1],
+          [darkColors.text.muted, lightColors.text.muted],
+        ),
+  }));
 
   const containerStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -47,43 +61,34 @@ export default function BottomStatusBar({
   }));
 
   return (
-    <Animated.View style={[styles.container, containerStyle]}>
+    <Reanimated.View style={[styles.container, containerStyle]}>
       <View style={styles.leftContent}>
         <View style={styles.connection}>
-          <View
-            style={[
-              styles.statusDot,
-              {
-                backgroundColor: isOnline
-                  ? darkColors.status.available
-                  : darkColors.text.muted,
-              },
-            ]}
-          />
-          <Animated.Text style={[styles.text, textStyle]}>
+          <Reanimated.View style={[styles.statusDot, statusDotStyle]} />
+          <Reanimated.Text style={[styles.text, textStyle]}>
             {isOnline ? "Online" : "Offline mode"}
-          </Animated.Text>
+          </Reanimated.Text>
         </View>
 
-        <Animated.View style={[styles.divider, dividerStyle]} />
+        <Reanimated.View style={[styles.divider, dividerStyle]} />
 
-        <Animated.Text style={[styles.text, textStyle]}>
+        <Reanimated.Text style={[styles.text, textStyle]}>
           {totalResources} Resources
-        </Animated.Text>
+        </Reanimated.Text>
 
-        <Animated.Text style={[styles.text, textStyle]}>
+        <Reanimated.Text style={[styles.text, textStyle]}>
           {occupied} Occupied
-        </Animated.Text>
+        </Reanimated.Text>
 
-        <Animated.Text style={[styles.text, textStyle]}>
+        <Reanimated.Text style={[styles.text, textStyle]}>
           {available} Available
-        </Animated.Text>
+        </Reanimated.Text>
       </View>
 
-      <Animated.Text style={[styles.text, textStyle]}>
+      <Reanimated.Text style={[styles.text, textStyle]}>
         {waiting} Waiting
-      </Animated.Text>
-    </Animated.View>
+      </Reanimated.Text>
+    </Reanimated.View>
   );
 }
 

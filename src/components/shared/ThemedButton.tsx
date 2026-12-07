@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
+  View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -59,6 +60,7 @@ export function ThemedButton({
   ...props
 }: ThemedButtonProps) {
   const { progress, mode } = useTheme();
+  const colors = mode === "dark" ? darkColors : lightColors;
   const isDisabled = disabled || loading;
 
   const buttonAnimatedStyle = useAnimatedStyle(() => {
@@ -101,8 +103,8 @@ export function ThemedButton({
       darkText = darkColors.text.primary;
       lightText = darkColors.text.white;
     } else if (variant === "danger") {
-      darkText = lightColors.background;
-      lightText = lightColors.background;
+      darkText = lightColors.text.white;
+      lightText = lightColors.text.white;
     } else if (variant === "outline" || variant === "ghost") {
       darkText = darkColors.text.secondary;
       lightText = lightColors.text.secondary;
@@ -113,21 +115,16 @@ export function ThemedButton({
     };
   });
 
-  // Keep icon color identical to the button text color.
   const iconColor =
     variant === "primary"
       ? mode === "dark"
         ? darkColors.text.black
         : lightColors.text.white
-      : variant === "secondary"
-        ? mode === "dark"
-          ? darkColors.text.white
-          : lightColors.text.white
-        : variant === "danger"
-          ? lightColors.text.white
-          : mode === "dark"
-            ? darkColors.text.secondary
-            : lightColors.text.secondary;
+      : variant === "danger"
+        ? lightColors.text.white
+        : variant === "secondary"
+          ? colors.text.white
+          : colors.text.secondary;
 
   const renderIcon = (icon: ReactNode) => {
     if (!isValidElement(icon)) return icon;
@@ -177,9 +174,7 @@ export function ThemedButton({
       ) : (
         <>
           {leftIcon ? (
-            <Reanimated.View style={styles.icon}>
-              {renderIcon(leftIcon)}
-            </Reanimated.View>
+            <View style={styles.icon}>{renderIcon(leftIcon)}</View>
           ) : null}
 
           <Reanimated.Text
@@ -190,9 +185,7 @@ export function ThemedButton({
           </Reanimated.Text>
 
           {rightIcon ? (
-            <Reanimated.View style={styles.icon}>
-              {renderIcon(rightIcon)}
-            </Reanimated.View>
+            <View style={styles.icon}>{renderIcon(rightIcon)}</View>
           ) : null}
         </>
       )}

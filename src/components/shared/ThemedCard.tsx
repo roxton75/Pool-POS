@@ -23,6 +23,7 @@ export type ThemedCardProps = Omit<ViewProps, "style"> & {
   shadow?: keyof typeof shadows.dark;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
+  onLayout?: (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => void;
 };
 
 export function ThemedCard({
@@ -32,6 +33,7 @@ export function ThemedCard({
   shadow = "none",
   style,
   children,
+  onLayout,
   ...props
 }: ThemedCardProps) {
   const { mode, progress } = useTheme();
@@ -84,6 +86,7 @@ export function ThemedCard({
         shadows[mode][shadow],
         style,
       ]}
+      onLayout={onLayout}
     >
       {children}
     </Reanimated.View>

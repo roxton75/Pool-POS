@@ -4,7 +4,9 @@ import { ThemedText } from "../shared";
 import { spacing } from "../../theme";
 
 import BookingResourceCardSkeleton from "./BookingResourceCardSkeleton";
-import BookingResourceCard from "./BookingResourceCard";
+import BookingResourceCard, {
+  BOOKING_RESOURCE_CARD_HEIGHT,
+} from "./BookingResourceCard";
 import type { BookingResource, Session, BillingSnapshot } from "./types";
 
 type Props = {
@@ -14,6 +16,7 @@ type Props = {
   loading: boolean;
   now: number;
   onResourcePress: (resource: BookingResource) => void;
+  onLayout?: (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => void;
 };
 
 export default function BookingResourceGrid({
@@ -23,13 +26,14 @@ export default function BookingResourceGrid({
   loading,
   now,
   onResourcePress,
+  onLayout,
 }: Props) {
   const activeByResource = new Map(
     sessions.map((session) => [session.resourceId, session]),
   );
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={onLayout}>
       <View style={styles.header}>
         <View style={styles.heading}>
           <ThemedText variant="heading2">Resources</ThemedText>
@@ -46,6 +50,7 @@ export default function BookingResourceGrid({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.carouselViewport}
         contentContainerStyle={styles.carousel}
       >
         {loading
@@ -84,6 +89,13 @@ const styles = StyleSheet.create({
   heading: {
     flex: 1,
     gap: spacing.xxs,
+  },
+  carouselViewport: {
+    // A horizontal ScrollView defaults to flexGrow: 1. In the vertical
+    // workspace that would consume the remaining screen height below the cards.
+    flexGrow: 0,
+    flexShrink: 0,
+    height: BOOKING_RESOURCE_CARD_HEIGHT + spacing.xs,
   },
   carousel: {
     gap: spacing.md,

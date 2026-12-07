@@ -8,6 +8,10 @@ import {
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentRef } from "react";
+import Reanimated, {
+  interpolateColor,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import {
   Pressable,
   ScrollView,
@@ -50,12 +54,29 @@ export default function RightPanel({
   width = 330,
   style,
 }: RightPanelProps) {
-  const { mode } = useTheme();
+  const { progress, mode } = useTheme();
   const colors = mode === "dark" ? darkColors : lightColors;
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [panelWidth, setPanelWidth] = useState(width);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const panelStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.border, lightColors.border],
+    ),
+  }));
+
+  const dividerStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.border, lightColors.border],
+    ),
+  }));
+
 
   useEffect(() => {
     if (!selectedResource) return;
@@ -96,65 +117,55 @@ export default function RightPanel({
         if (measuredWidth > 0) setPanelWidth(measuredWidth);
       }}
     >
-      <ThemedCard padding="md" radius="xl" shadow="none" style={styles.panel}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => navigateTo(activeIndex - 1)}
-            disabled={activeIndex === 0}
-            hitSlop={8}
-            style={styles.chevronButton}
-          >
-            <ChevronLeft
-              size={19}
-              color={
-                activeIndex === 0 ? colors.text.muted : colors.text.primary
-              }
-            />
-          </Pressable>
+      <Reanimated.View style={[styles.panel, panelStyle]}>
+        <ThemedCard padding="md" radius="xl" shadow="none" style={styles.panel}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Pressable
+              onPress={() => navigateTo(activeIndex - 1)}
+              disabled={activeIndex === 0}
+              hitSlop={8}
+              style={styles.chevronButton}
+            >
+              <ChevronLeft size={19} color={activeIndex === 0 ? colors.text.muted : colors.text.primary} />
+            </Pressable>
 
-          <View style={styles.headerTitle}>
-            <HeaderIcon size={19} strokeWidth={2} color={colors.accent} />
+            <View style={styles.headerTitle}>
+              <HeaderIcon size={19} strokeWidth={2} color={colors.accent} />
 
-            <ThemedText variant="heading3">{activeSection.title}</ThemedText>
+              <ThemedText variant="heading3">{activeSection.title}</ThemedText>
+            </View>
+
+            <Pressable
+              onPress={() => navigateTo(activeIndex + 1)}
+              disabled={activeIndex === sections.length - 1}
+              hitSlop={8}
+              style={styles.chevronButton}
+            >
+              <ChevronRight size={19} color={activeIndex === sections.length - 1 ? colors.text.muted : colors.text.primary} />
+            </Pressable>
           </View>
 
-          <Pressable
-            onPress={() => navigateTo(activeIndex + 1)}
-            disabled={activeIndex === sections.length - 1}
-            hitSlop={8}
-            style={styles.chevronButton}
+          <Reanimated.View style={[styles.divider, dividerStyle]} />
+
+          {/* Empty swipeable workspace */}
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            nestedScrollEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={handleSwipe}
+            scrollEventThrottle={16}
+            decelerationRate="fast"
+            style={styles.pager}
           >
-            <ChevronRight
-              size={19}
-              color={
-                activeIndex === sections.length - 1
-                  ? colors.text.muted
-                  : colors.text.primary
-              }
-            />
-          </Pressable>
-        </View>
-
-        <View style={[styles.divider, { backgroundColor: "#91919134" }]} />
-
-        {/* Empty swipeable workspace */}
-        <ScrollView
-          ref={scrollRef}
-          horizontal
-          pagingEnabled
-          nestedScrollEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={handleSwipe}
-          scrollEventThrottle={16}
-          decelerationRate="fast"
-          style={styles.pager}
-        >
-          {sections.map((section) => (
-            <View key={section.key} style={{ width: panelWidth, flex: 1 }} />
-          ))}
-        </ScrollView>
-      </ThemedCard>
+            {sections.map((section) => (
+              <View key={section.key} style={{ width: panelWidth, flex: 1 }} />
+            ))}
+          </ScrollView>
+        </ThemedCard>
+      </Reanimated.View>
     </View>
   );
 }
@@ -168,7 +179,6 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: darkColors.border,
   },
   header: {
     minHeight: 42,

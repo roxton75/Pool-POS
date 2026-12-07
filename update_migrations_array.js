@@ -1,5 +1,4 @@
 const fs = require('fs');
-let fileContent = fs.readFileSync('./src/database/migrationRunner.ts', 'utf8');
 
 const oldArray = `const MIGRATIONS: Migration[] = [
   { version: 1, name: "001_initial_schema", sql: MIGRATION_1_SCHEMA },

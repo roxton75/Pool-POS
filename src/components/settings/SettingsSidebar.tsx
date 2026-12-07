@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { ThemedButton, ThemedCard, ThemedDivider, ThemedText } from "../shared";
-import { spacing } from "../../theme";
+import { spacing, useTheme } from "../../theme";
 import type { CategoryId, SettingsCategory } from "./types";
 
 type Props = {
@@ -15,40 +15,57 @@ export default function SettingsSidebar({
   selectedId,
   onSelect,
 }: Props) {
+  const { colors } = useTheme();
+
   return (
-    <ThemedCard padding="none" style={styles.sidebar}>
+    <View style={styles.sidebar}>
       <View style={styles.header}>
-        <ThemedText variant="subtitle">Categories</ThemedText>
+        <ThemedText variant="subtitle">Settings</ThemedText>
         <ThemedText color="secondary" variant="caption">
-          {categories.length} sections
+          {categories.length} categories
         </ThemedText>
       </View>
-      <ThemedDivider style={{ marginBottom: 4 }} />
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {categories.map((item) => (
-          <ThemedButton
-            key={item.id}
-            title={item.label}
-            variant={item.id === selectedId ? "secondary" : "ghost"}
-            size="md"
-            leftIcon={item.icon}
-            onPress={() => onSelect(item.id)}
-            style={styles.categoryButton}
-          />
-        ))}
+      <ThemedDivider style={styles.divider} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
+        {categories.map((item) => {
+          const isActive = item.id === selectedId;
+          return (
+            <View key={item.id} style={styles.categoryWrapper}>
+              <ThemedButton
+                title={item.label}
+                variant={isActive ? "secondary" : "ghost"}
+                size="md"
+                leftIcon={item.icon}
+                onPress={() => onSelect(item.id)}
+                style={[
+                  styles.categoryButton,
+                  isActive && styles.categoryButtonActive,
+                ]}
+              />
+            </View>
+          );
+        })}
       </ScrollView>
-    </ThemedCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sidebar: { width: 200, flexShrink: 0 },
-  header: { padding: spacing.md, gap: spacing.xxs },
+  sidebar: { width: 220, flexShrink: 0 },
+  header: { padding: spacing.md, gap: spacing.xxs, borderBottomWidth: 0 },
+  divider: { marginBottom: spacing.xs },
+  list: { gap: spacing.xxs, paddingHorizontal: spacing.xs },
+  categoryWrapper: {
+    borderLeftWidth: 3,
+    borderLeftColor: "transparent",
+    borderRadius: spacing.sm,
+  },
   categoryButton: {
-    // width: 150,
-    marginHorizontal: spacing.sm,
-    marginVertical: 2,
-
+    marginHorizontal: spacing.xs,
+    marginVertical: spacing.xxs,
     justifyContent: "flex-start",
+  },
+  categoryButtonActive: {
+    backgroundColor: "rgba(0,0,0,0.03)",
   },
 });
