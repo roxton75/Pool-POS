@@ -18,6 +18,7 @@ export interface Session {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  durationMinutes: number | null; // null = Pay as you go
 }
 
 export interface CreateSessionInput {
@@ -26,6 +27,7 @@ export interface CreateSessionInput {
   customerName?: string | null;
   customerPhone?: string | null;
   notes?: string | null;
+  durationMinutes?: number | null; // null = Pay as you go
 }
 
 export interface UpdateSessionInput {

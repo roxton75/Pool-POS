@@ -42,6 +42,7 @@ interface SessionRow {
   ended_at: string | null;
   total_paused_seconds: number;
   total_amount: number;
+  duration_minutes: number | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -63,6 +64,7 @@ function mapSession(row: SessionRow): Session {
     endedAt: row.ended_at,
     totalPausedSeconds: row.total_paused_seconds,
     totalAmount: row.total_amount,
+    durationMinutes: row.duration_minutes,
     notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -90,14 +92,15 @@ export const sessionRepository = {
       gracePeriodSnapshot: number;
       startedAt: string;
       notes: string | null;
+      durationMinutes?: number | null;
     },
   ): Promise<void> {
     await db.runAsync(
       `INSERT INTO sessions (
         id, booking_number, resource_id, customer_id, customer_name,
         customer_phone, status, rate_snapshot, grace_period_snapshot,
-        started_at, original_started_at, total_paused_seconds, total_amount, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, 0, 0, ?)`,
+        started_at, original_started_at, total_paused_seconds, total_amount, duration_minutes, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, 0, 0, ?, ?)`,
       input.id,
       input.bookingNumber,
       input.resourceId,
@@ -108,7 +111,8 @@ export const sessionRepository = {
       input.gracePeriodSnapshot,
       input.startedAt,
       input.startedAt, // original_started_at = startedAt at creation
-      input.notes,
+      input.durationMinutes ?? null, // null = pay as you go
+      input.notes ?? null,
     );
   },
 

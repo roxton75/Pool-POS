@@ -30,6 +30,7 @@ export const sessions = sqliteTable("sessions", {
   notes: text("notes"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+  durationMinutes: integer("duration_minutes"),
 });
 
 export const sessionPauses = sqliteTable("session_pauses", {

@@ -1033,6 +1033,24 @@ CREATE INDEX IF NOT EXISTS idx_sessions_original_started_at ON sessions(original
 PRAGMA user_version = 8;
 `;
 
+const MIGRATION_9_DURATION_MINUTES = `
+-- Q-Zone Manager: Add duration_minutes column for session duration selection
+-- Version: 9
+
+PRAGMA foreign_keys = ON;
+
+-- Step 1: Add duration_minutes column (nullable, null = pay as you go)
+ALTER TABLE sessions ADD COLUMN duration_minutes INTEGER;
+
+-- Step 2: Backfill existing sessions with NULL (pay as you go) - already default
+-- No explicit UPDATE needed, NULL is the default for new columns
+
+-- Step 3: Create index for duration_minutes queries
+CREATE INDEX IF NOT EXISTS idx_sessions_duration_minutes ON sessions(duration_minutes);
+
+PRAGMA user_version = 9;
+`;
+
 type Migration = {
   version: number;
   name: string;
@@ -1063,6 +1081,11 @@ const MIGRATIONS: Migration[] = [
     version: 8,
     name: "008_original_started_at",
     sql: MIGRATION_8_ORIGINAL_STARTED_AT,
+  },
+  {
+    version: 9,
+    name: "009_duration_minutes",
+    sql: MIGRATION_9_DURATION_MINUTES,
   },
 ];
 

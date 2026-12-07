@@ -1135,6 +1135,7 @@ export default function DashboardScreen() {
         customerName={customerName}
         customerPhone={customerPhone}
         notes={notes}
+        durationMinutes={null}
         saving={saving}
         onClose={() => {
           if (!saving) {
@@ -1146,6 +1147,7 @@ export default function DashboardScreen() {
         onCustomerNameChange={setCustomerName}
         onCustomerPhoneChange={setCustomerPhone}
         onNotesChange={setNotes}
+        onDurationChange={() => {}}
       />
     </View>
   );

@@ -84,11 +84,21 @@ async function calculateBilling(
   const elapsedSeconds = secondsBetween(session.startedAt, end);
   const { pausedSeconds } = await getPauseTotals(db, session.id, now);
 
-  const billableSeconds = Math.max(0, elapsedSeconds - pausedSeconds);
+  let elapsedForBilling: number;
+
+  if (session.durationMinutes !== null && session.durationMinutes > 0) {
+    // Fixed duration session: bill based on selected duration
+    elapsedForBilling = session.durationMinutes * 60;
+  } else {
+    // Pay as you go: bill based on actual elapsed time
+    elapsedForBilling = elapsedSeconds;
+  }
+
+  const billableSeconds = Math.max(0, elapsedForBilling - pausedSeconds);
 
   const totalAmount = calculateSessionAmount(
     session.rateSnapshot,
-    elapsedSeconds,
+    elapsedForBilling,
     pausedSeconds,
   );
 
@@ -143,6 +153,7 @@ export const sessionService = {
         rateSnapshot: resource.rate_per_hour,
         gracePeriodSnapshot,
         startedAt,
+        durationMinutes: input.durationMinutes ?? null,
         notes: input.notes?.trim() || null,
       });
     });

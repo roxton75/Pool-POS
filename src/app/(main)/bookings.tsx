@@ -72,6 +72,7 @@ export default function BookingsScreen() {
         endedAt: row.endedAt,
         totalPausedSeconds: row.totalPausedSeconds,
         totalAmount: row.totalAmount,
+        durationMinutes: row.durationMinutes,
         notes: row.notes,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
@@ -108,6 +109,7 @@ export default function BookingsScreen() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState<number | null>(null);
 
   const [saving, setSaving] = useState(false);
   // Resource/session calculations
@@ -157,6 +159,7 @@ export default function BookingsScreen() {
       setCustomerName("");
       setCustomerPhone("");
       setNotes("");
+      setDurationMinutes(null);
       setStartModalVisible(true);
     },
     [availableResources],
@@ -187,7 +190,7 @@ export default function BookingsScreen() {
 
     // Find the selected resource for optimistic update
     const selectedResource = availableResources.find(
-      (r) => r.id === selectedResourceId
+      (r) => r.id === selectedResourceId,
     );
     if (!selectedResource) {
       Alert.alert("Resource not available", "Please select another resource.");
@@ -198,34 +201,36 @@ export default function BookingsScreen() {
     setCustomerName("");
     setCustomerPhone("");
     setNotes("");
+    setDurationMinutes(null);
     setSelectedResourceId("");
     setStartModalVisible(false); // Close modal immediately
 
     // Create optimistic session for immediate UI update
-    const now = new Date().toISOString();
-    const optimisticSession: Session = {
-      id: `sess_optimistic_${Date.now()}`,
-      bookingNumber: `QZ-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100000 + Math.random() * 900000)}`,
-      resourceId: selectedResourceId,
-      customerId: null,
-      customerName: customerName.trim() || null,
-      customerPhone: customerPhone.trim() || null,
-      status: "active",
-      rateSnapshot: selectedResource.ratePerHour,
-      gracePeriodSnapshot: 5,
-      startedAt: now,
-      originalStartedAt: now,
-      endedAt: null,
-      totalPausedSeconds: 0,
-      totalAmount: 0,
-      notes: notes.trim() || null,
-      createdAt: now,
-      updatedAt: now,
-    };
+    // const now = new Date().toISOString();
+    // const optimisticSession: Session = {
+    //   id: `sess_optimistic_${Date.now()}`,
+    //   bookingNumber: `QZ-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100000 + Math.random() * 900000)}`,
+    //   resourceId: selectedResourceId,
+    //   customerId: null,
+    //   customerName: customerName.trim() || null,
+    //   customerPhone: customerPhone.trim() || null,
+    //   status: "active",
+    //   rateSnapshot: selectedResource.ratePerHour,
+    //   gracePeriodSnapshot: 5,
+    //   startedAt: now,
+    //   originalStartedAt: now,
+    //   endedAt: null,
+    //   totalPausedSeconds: 0,
+    //   totalAmount: 0,
+    //   durationMinutes: durationMinutes, // Include duration selection
+    //   notes: notes.trim() || null,
+    //   createdAt: now,
+    //   updatedAt: now,
+    // };
 
-    // Optimistically add session to UI state
-    const previousSessions = sessions;
-    const previousResources = resources;
+    // // Optimistically add session to UI state
+    // const previousSessions = sessions;
+    // const previousResources = resources;
 
     // Update sessions array optimistically
     // Note: We can't directly mutate the LiveQuery state, so we'll let the DB update trigger it
@@ -240,6 +245,7 @@ export default function BookingsScreen() {
         customerName: customerName.trim() || null,
         customerPhone: customerPhone.trim() || null,
         notes: notes.trim() || null,
+        durationMinutes: durationMinutes,
       });
       // LiveQuery will automatically update sessions from DB
     } catch (err) {
@@ -416,6 +422,7 @@ export default function BookingsScreen() {
         customerName={customerName}
         customerPhone={customerPhone}
         notes={notes}
+        durationMinutes={durationMinutes}
         saving={saving}
         onClose={() => setStartModalVisible(false)}
         onStart={() => void handleStart()}
@@ -423,6 +430,7 @@ export default function BookingsScreen() {
         onCustomerNameChange={setCustomerName}
         onCustomerPhoneChange={setCustomerPhone}
         onNotesChange={setNotes}
+        onDurationChange={setDurationMinutes}
       />
     </View>
   );
