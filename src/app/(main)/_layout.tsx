@@ -116,6 +116,7 @@ import { BottomStatusBar, Sidebar, TopHeader } from "../../components/layout";
 
 import { useTheme } from "../../theme/ThemeProvider";
 import { darkColors, lightColors } from "../../theme/colors";
+import { ToastProvider } from "../../services/toast.service";
 
 export default function MainLayout() {
   const { mode, progress, toggleTheme } = useTheme();

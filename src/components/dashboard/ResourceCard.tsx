@@ -37,6 +37,7 @@ export interface ResourceCardProps {
     totalPausedSeconds: number;
     rateSnapshot: number;
     status: "active" | "paused";
+    durationMinutes?: number | null;
   };
   // Optional billing snapshot from server (includes current pause for paused sessions)
   billing?: {
@@ -138,6 +139,15 @@ export default function ResourceCard({
         <View style={styles.sessionInfo}>
           {status === "occupied" || status === "paused" ? (
             <>
+              {/* Duration label */}
+              {session?.durationMinutes !== null && session?.durationMinutes !== undefined && session?.durationMinutes > 0 && (
+                <ThemedBadge
+                  label={session.durationMinutes >= 60 ? `${session.durationMinutes / 60} hr` : `${session.durationMinutes} min`}
+                  variant="duration"
+                  size="sm"
+                />
+              )}
+
               <ThemedText variant="heading1">
                 {formatDuration(elapsedSeconds)}
               </ThemedText>

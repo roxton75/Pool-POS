@@ -75,7 +75,7 @@ const SESSION_SELECT = `SELECT
   id, booking_number, resource_id, customer_id, customer_name,
   customer_phone, status, rate_snapshot, grace_period_snapshot,
   started_at, original_started_at, ended_at, total_paused_seconds, total_amount,
-  notes, created_at, updated_at
+  duration_minutes, notes, created_at, updated_at
 FROM sessions`;
 
 export const sessionRepository = {

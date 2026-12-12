@@ -29,6 +29,12 @@ import type {
   SessionAction,
 } from "./types";
 
+function formatDurationBadge(minutes: number | null | undefined): string | null {
+  if (!minutes || minutes <= 0) return null;
+  if (minutes >= 60) return `${minutes / 60} hr`;
+  return `${minutes} min`;
+}
+
 type Props = {
   session: Session;
   resource?: BookingResource;
@@ -126,6 +132,14 @@ export default function ActiveSessionCard({
               {session.customerName || "Walk-in"}
             </Animated.Text>
           </Animated.View>
+
+          {/* Duration badge */}
+          {(() => {
+            const durationLabel = formatDurationBadge(session.durationMinutes);
+            return durationLabel ? (
+              <ThemedBadge size="md" label={durationLabel} variant="duration" />
+            ) : null;
+          })()}
 
           <ThemedBadge
             size="md"

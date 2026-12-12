@@ -13,9 +13,11 @@ import {
 } from "../../hooks/useLiveBookings";
 
 import { sessionService } from "../../services/session.service";
+import { sessionTimeoutService } from "../../services/sessionTimeout.service";
 import { useSessionTiming } from "../../hooks/useSessionTiming";
 import { getSessionTiming } from "../../stores/useSessionTimingStore";
 import { spacing } from "../../theme";
+import { useToast } from "../../services/toast.service";
 
 import BookingHeader from "../../components/bookings/BookingHeader";
 import BookingStats from "../../components/bookings/BookingStats";
@@ -37,6 +39,11 @@ export default function BookingsScreen() {
   // Live database queries
   const resourceQuery = useLiveBookingResources();
   const sessionQuery = useLiveActiveSessions();
+
+  // Initialize session timeout service with database
+  useEffect(() => {
+    sessionTimeoutService.initialize(db).catch(console.error);
+  }, [db]);
 
   const resourceRows = resourceQuery.data ?? [];
   const sessionRows = sessionQuery.data ?? [];
@@ -85,6 +92,7 @@ export default function BookingsScreen() {
   const [resourcesLoaded, setResourcesLoaded] = useState(
     () => bookingsHasLoaded,
   );
+  const toast = useToast();
 
   useEffect(() => {
     if (resourceQuery.data === undefined) return;
@@ -99,6 +107,31 @@ export default function BookingsScreen() {
 
     return () => clearTimeout(timeout);
   }, [resourceQuery.data]);
+
+  // Register toast callback and schedule auto-ends for active sessions when session data loads
+  useEffect(() => {
+    if (sessionQuery.data === undefined) return;
+
+    // Register toast callback for auto-end notifications
+    sessionTimeoutService.setShowToastCallback((bookingNumber, resourceId) => {
+      toast.show(
+        `Session ${bookingNumber} auto-ended. Please complete payment.`,
+        { duration: 5000, type: "info" }
+      );
+    });
+
+    // Schedule auto-ends for all active sessions
+    sessions.forEach((session) => {
+      if (session.status === "active") {
+        sessionTimeoutService.scheduleAutoEnd(session);
+      }
+    });
+
+    // Cleanup on unmount
+    return () => {
+      sessionTimeoutService.cleanup();
+    };
+  }, [sessionQuery.data]);
 
   const [selectedResource, setSelectedResource] =
     useState<BookingResource | null>(null);
@@ -278,9 +311,9 @@ export default function BookingsScreen() {
         if (action === "complete") {
           const result = await sessionService.complete(db, session.id);
 
-          Alert.alert(
-            "Session completed",
-            `Bill ${result.bill.billNumber}\nTotal payable: ₹${result.bill.totalAmount.toLocaleString("en-IN")}`,
+          toast.show(
+            `Session ${session.bookingNumber} completed. Bill ${result.bill.billNumber} - ₹${result.bill.totalAmount.toLocaleString("en-IN")}`,
+            { duration: 4000, type: "success" }
           );
         }
 
@@ -288,9 +321,9 @@ export default function BookingsScreen() {
           await sessionService.cancel(db, session.id);
         }
       } catch (err) {
-        Alert.alert(
-          `Could not ${actionLabel} session`,
-          err instanceof Error ? err.message : "Please try again.",
+        toast.show(
+          `Could not ${actionLabel} session: ${err instanceof Error ? err.message : "Please try again."}`,
+          { type: "error", duration: 4000 }
         );
       } finally {
         setBusySessionId(null);

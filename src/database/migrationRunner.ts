@@ -326,7 +326,7 @@ VALUES (
     'resource_big_snooker_01',
     'Big Snooker 01',
     'big_snooker',
-    30000,  -- 300.00 rupees stored as paise (300 * 100)
+    300,  -- 300 rupees per hour
     1,
     0,
     1,
@@ -339,7 +339,7 @@ VALUES (
     'resource_big_snooker_02',
     'Big Snooker 02',
     'big_snooker',
-    30000,
+    300,
     1,
     0,
     2,
@@ -353,7 +353,7 @@ VALUES (
     'resource_mini_snooker_01',
     'Mini Snooker',
     'mini_snooker',
-    18000,  -- 180.00 rupees
+    180,  -- 180 rupees per hour
     1,
     0,
     3,
@@ -367,7 +367,7 @@ VALUES (
     'resource_pool_01',
     'American Pool',
     'american_pool',
-    20000,  -- 200.00 rupees
+    200,  -- 200 rupees per hour
     1,
     0,
     4,
@@ -381,7 +381,7 @@ VALUES (
     'resource_ps5_01',
     'PS5 Console',
     'ps5',
-    15000,  -- 150.00 rupees
+    150,  -- 150 rupees per hour
     1,
     0,
     5,
@@ -408,33 +408,33 @@ VALUES ('cat_meals', 'Meals', 3, 1, datetime('now'));
 
 -- Beverages
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_water', 'cat_beverages', 'Water Bottle', 2000, 1, datetime('now'), datetime('now'));
+VALUES ('item_water', 'cat_beverages', 'Water Bottle', 20, 1, datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_soda', 'cat_beverages', 'Soft Drink', 3000, 1, datetime('now'), datetime('now'));
+VALUES ('item_soda', 'cat_beverages', 'Soft Drink', 30, 1, datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_tea', 'cat_beverages', 'Tea', 1500, 1, datetime('now'), datetime('now'));
+VALUES ('item_tea', 'cat_beverages', 'Tea', 15, 1, datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_coffee', 'cat_beverages', 'Coffee', 2500, 1, datetime('now'), datetime('now'));
+VALUES ('item_coffee', 'cat_beverages', 'Coffee', 25, 1, datetime('now'), datetime('now'));
 
 -- Snacks
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_chips', 'cat_snacks', 'Chips', 3000, 1, datetime('now'), datetime('now'));
+VALUES ('item_chips', 'cat_snacks', 'Chips', 30, 1, datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_nuts', 'cat_snacks', 'Nuts', 4000, 1, datetime('now'), datetime('now'));
+VALUES ('item_nuts', 'cat_snacks', 'Nuts', 40, 1, datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_samosa', 'cat_snacks', 'Samosa', 2500, 1, datetime('now'), datetime('now'));
+VALUES ('item_samosa', 'cat_snacks', 'Samosa', 25, 1, datetime('now'), datetime('now'));
 
 -- Meals
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_sandwich', 'cat_meals', 'Sandwich', 6000, 1, datetime('now'), datetime('now'));
+VALUES ('item_sandwich', 'cat_meals', 'Sandwich', 60, 1, datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, created_at, updated_at)
-VALUES ('item_burger', 'cat_meals', 'Burger', 8000, 1, datetime('now'), datetime('now'));
+VALUES ('item_burger', 'cat_meals', 'Burger', 80, 1, datetime('now'), datetime('now'));
 
 PRAGMA user_version = 3;
 `;
@@ -657,15 +657,15 @@ INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('gst_rate', '18'
 
 -- ============================================================================
 -- Resources (5 tables with standard Q-Zone rates)
--- Rates stored in paise (₹1 = 100 paise)
+-- Rates stored in direct rupees (₹300 = 300)
 -- ============================================================================
 INSERT OR IGNORE INTO resources (id, name, type, rate_per_hour, is_active, is_maintenance, display_order, created_at, updated_at)
 VALUES
-    ('res_big_snooker_01', 'Big Snooker 01', 'big_snooker', 30000, 1, 0, 1, datetime('now'), datetime('now')),
-    ('res_big_snooker_02', 'Big Snooker 02', 'big_snooker', 30000, 1, 0, 2, datetime('now'), datetime('now')),
-    ('res_mini_snooker_01', 'Mini Snooker 01', 'mini_snooker', 18000, 1, 0, 3, datetime('now'), datetime('now')),
-    ('res_pool_01', 'American Pool 01', 'american_pool', 20000, 1, 0, 4, datetime('now'), datetime('now')),
-    ('res_ps5_01', 'PS5 Console 01', 'ps5', 15000, 1, 0, 5, datetime('now'), datetime('now'));
+    ('res_big_snooker_01', 'Big Snooker 01', 'big_snooker', 300, 1, 0, 1, datetime('now'), datetime('now')),
+    ('res_big_snooker_02', 'Big Snooker 02', 'big_snooker', 300, 1, 0, 2, datetime('now'), datetime('now')),
+    ('res_mini_snooker_01', 'Mini Snooker 01', 'mini_snooker', 180, 1, 0, 3, datetime('now'), datetime('now')),
+    ('res_pool_01', 'American Pool 01', 'american_pool', 200, 1, 0, 4, datetime('now'), datetime('now')),
+    ('res_ps5_01', 'PS5 Console 01', 'ps5', 150, 1, 0, 5, datetime('now'), datetime('now'));
 
 -- ============================================================================
 -- Customers (8 realistic customers)
@@ -682,35 +682,35 @@ INSERT OR IGNORE INTO customers (id, name, phone, notes, created_at, updated_at)
 
 -- ============================================================================
 -- Sessions (12 sessions: active, completed, paused, cancelled)
--- Rates in paise (30000 = ₹300, 18000 = ₹180, 20000 = ₹200, 15000 = ₹150)
+-- Rates in direct rupees
 -- ============================================================================
 
 -- Active sessions (currently running)
 INSERT OR IGNORE INTO sessions (id, booking_number, resource_id, customer_id, customer_name, customer_phone, status, rate_snapshot, grace_period_snapshot, started_at, ended_at, total_paused_seconds, total_amount, notes, created_at, updated_at) VALUES
-    ('sess_001', 'QZ-20241201-001', 'res_big_snooker_01', 'cust_001', 'Rahul Sharma', '+91-9876543210', 'active', 30000, 12, datetime('now', '-2 hours'), NULL, 0, 0, 'Tournament practice', datetime('now', '-2 hours'), datetime('now', '-2 hours')),
-    ('sess_002', 'QZ-20241201-002', 'res_pool_01', 'cust_002', 'Priya Patel', '+91-9876543211', 'active', 20000, 12, datetime('now', '-1 hour'), NULL, 0, 0, 'Casual game', datetime('now', '-1 hour'), datetime('now', '-1 hour')),
-    ('sess_003', 'QZ-20241201-003', 'res_ps5_01', 'cust_005', 'Karan Mehta', '+91-9876543214', 'active', 15000, 12, datetime('now', '-30 minutes'), NULL, 0, 0, 'Gaming session', datetime('now', '-30 minutes'), datetime('now', '-30 minutes'));
+    ('sess_001', 'QZ-20241201-001', 'res_big_snooker_01', 'cust_001', 'Rahul Sharma', '+91-9876543210', 'active', 300, 12, datetime('now', '-2 hours'), NULL, 0, 0, 'Tournament practice', datetime('now', '-2 hours'), datetime('now', '-2 hours')),
+    ('sess_002', 'QZ-20241201-002', 'res_pool_01', 'cust_002', 'Priya Patel', '+91-9876543211', 'active', 200, 12, datetime('now', '-1 hour'), NULL, 0, 0, 'Casual game', datetime('now', '-1 hour'), datetime('now', '-1 hour')),
+    ('sess_003', 'QZ-20241201-003', 'res_ps5_01', 'cust_005', 'Karan Mehta', '+91-9876543214', 'active', 150, 12, datetime('now', '-30 minutes'), NULL, 0, 0, 'Gaming session', datetime('now', '-30 minutes'), datetime('now', '-30 minutes'));
 
 -- Completed sessions (yesterday and today)
 INSERT OR IGNORE INTO sessions (id, booking_number, resource_id, customer_id, customer_name, customer_phone, status, rate_snapshot, grace_period_snapshot, started_at, ended_at, total_paused_seconds, total_amount, notes, created_at, updated_at) VALUES
-    ('sess_004', 'QZ-20241130-001', 'res_big_snooker_01', 'cust_001', 'Rahul Sharma', '+91-9876543210', 'completed', 30000, 12, datetime('now', '-1 day', '-3 hours'), datetime('now', '-1 day', '-1 hour'), 0, 6000, 'Tournament practice - 2 hours', datetime('now', '-1 day', '-3 hours'), datetime('now', '-1 day', '-1 hour')),
-    ('sess_005', 'QZ-20241130-002', 'res_pool_01', 'cust_002', 'Priya Patel', '+91-9876543211', 'completed', 20000, 12, datetime('now', '-1 day', '-4 hours'), datetime('now', '-1 day', '-2 hours'), 300, 4000, 'Pool practice - 2 hours with 5 min pause', datetime('now', '-1 day', '-4 hours'), datetime('now', '-1 day', '-2 hours')),
-    ('sess_006', 'QZ-20241130-003', 'res_mini_snooker_01', 'cust_004', 'Sneha Deshmukh', '+91-9876543213', 'completed', 18000, 12, datetime('now', '-1 day', '-5 hours'), datetime('now', '-1 day', '-3.5 hours'), 0, 2700, 'Mini snooker practice - 1.5 hours', datetime('now', '-1 day', '-5 hours'), datetime('now', '-1 day', '-3.5 hours')),
-    ('sess_007', 'QZ-20241129-001', 'res_big_snooker_02', 'cust_003', 'Amit Singh', '+91-9876543212', 'completed', 30000, 12, datetime('now', '-2 days', '-3 hours'), datetime('now', '-2 days', '-1 hour'), 0, 6000, 'Corporate booking', datetime('now', '-2 days', '-3 hours'), datetime('now', '-2 days', '-1 hour')),
-    ('sess_008', 'QZ-20241129-002', 'res_ps5_01', 'cust_005', 'Karan Mehta', '+91-9876543214', 'completed', 15000, 12, datetime('now', '-2 days', '-5 hours'), datetime('now', '-2 days', '-3 hours'), 0, 3000, 'Gaming - 2 hours', datetime('now', '-2 days', '-5 hours'), datetime('now', '-2 days', '-3 hours')),
-    ('sess_009', 'QZ-20241128-001', 'res_big_snooker_01', 'cust_007', 'Vikram Joshi', '+91-9876543216', 'completed', 30000, 12, datetime('now', '-3 days', '-2 hours'), datetime('now', '-3 days', '0 hours'), 600, 9000, 'Tournament prep - 3 hours with 10 min pause', datetime('now', '-3 days', '-2 hours'), datetime('now', '-3 days', '0 hours'));
+    ('sess_004', 'QZ-20241130-001', 'res_big_snooker_01', 'cust_001', 'Rahul Sharma', '+91-9876543210', 'completed', 300, 12, datetime('now', '-1 day', '-3 hours'), datetime('now', '-1 day', '-1 hour'), 0, 600, 'Tournament practice - 2 hours', datetime('now', '-1 day', '-3 hours'), datetime('now', '-1 day', '-1 hour')),
+    ('sess_005', 'QZ-20241130-002', 'res_pool_01', 'cust_002', 'Priya Patel', '+91-9876543211', 'completed', 200, 12, datetime('now', '-1 day', '-4 hours'), datetime('now', '-1 day', '-2 hours'), 300, 400, 'Pool practice - 2 hours with 5 min pause', datetime('now', '-1 day', '-4 hours'), datetime('now', '-1 day', '-2 hours')),
+    ('sess_006', 'QZ-20241130-003', 'res_mini_snooker_01', 'cust_004', 'Sneha Deshmukh', '+91-9876543213', 'completed', 180, 12, datetime('now', '-1 day', '-5 hours'), datetime('now', '-1 day', '-3.5 hours'), 0, 270, 'Mini snooker practice - 1.5 hours', datetime('now', '-1 day', '-5 hours'), datetime('now', '-1 day', '-3.5 hours')),
+    ('sess_007', 'QZ-20241129-001', 'res_big_snooker_02', 'cust_003', 'Amit Singh', '+91-9876543212', 'completed', 300, 12, datetime('now', '-2 days', '-3 hours'), datetime('now', '-2 days', '-1 hour'), 0, 600, 'Corporate booking', datetime('now', '-2 days', '-3 hours'), datetime('now', '-2 days', '-1 hour')),
+    ('sess_008', 'QZ-20241129-002', 'res_ps5_01', 'cust_005', 'Karan Mehta', '+91-9876543214', 'completed', 150, 12, datetime('now', '-2 days', '-5 hours'), datetime('now', '-2 days', '-3 hours'), 0, 300, 'Gaming - 2 hours', datetime('now', '-2 days', '-5 hours'), datetime('now', '-2 days', '-3 hours')),
+    ('sess_009', 'QZ-20241128-001', 'res_big_snooker_01', 'cust_007', 'Vikram Joshi', '+91-9876543216', 'completed', 300, 12, datetime('now', '-3 days', '-2 hours'), datetime('now', '-3 days', '0 hours'), 600, 900, 'Tournament prep - 3 hours with 10 min pause', datetime('now', '-3 days', '-2 hours'), datetime('now', '-3 days', '0 hours'));
 
 -- Paused session
 INSERT OR IGNORE INTO sessions (id, booking_number, resource_id, customer_id, customer_name, customer_phone, status, rate_snapshot, grace_period_snapshot, started_at, ended_at, total_paused_seconds, total_amount, notes, created_at, updated_at) VALUES
-    ('sess_010', 'QZ-20241201-004', 'res_mini_snooker_01', 'cust_004', 'Sneha Deshmukh', '+91-9876543213', 'paused', 18000, 12, datetime('now', '-2 hours'), NULL, 1800, 0, 'Break for food', datetime('now', '-2 hours'), datetime('now', '-30 minutes'));
+    ('sess_010', 'QZ-20241201-004', 'res_mini_snooker_01', 'cust_004', 'Sneha Deshmukh', '+91-9876543213', 'paused', 180, 12, datetime('now', '-2 hours'), NULL, 1800, 0, 'Break for food', datetime('now', '-2 hours'), datetime('now', '-30 minutes'));
 
 -- Cancelled session
 INSERT OR IGNORE INTO sessions (id, booking_number, resource_id, customer_id, customer_name, customer_phone, status, rate_snapshot, grace_period_snapshot, started_at, ended_at, total_paused_seconds, total_amount, notes, created_at, updated_at) VALUES
-    ('sess_011', 'QZ-20241127-001', 'res_big_snooker_01', 'cust_006', 'Neha Gupta', '+91-9876543215', 'cancelled', 30000, 12, datetime('now', '-4 days', '-2 hours'), datetime('now', '-4 days', '-1.5 hours'), 0, 0, 'Customer emergency', datetime('now', '-4 days', '-2 hours'), datetime('now', '-4 days', '-1.5 hours'));
+    ('sess_011', 'QZ-20241127-001', 'res_big_snooker_01', 'cust_006', 'Neha Gupta', '+91-9876543215', 'cancelled', 300, 12, datetime('now', '-4 days', '-2 hours'), datetime('now', '-4 days', '-1.5 hours'), 0, 0, 'Customer emergency', datetime('now', '-4 days', '-2 hours'), datetime('now', '-4 days', '-1.5 hours'));
 
 -- Another completed for food bill
 INSERT OR IGNORE INTO sessions (id, booking_number, resource_id, customer_id, customer_name, customer_phone, status, rate_snapshot, grace_period_snapshot, started_at, ended_at, total_paused_seconds, total_amount, notes, created_at, updated_at) VALUES
-    ('sess_012', 'QZ-20241129-003', 'res_pool_01', 'cust_008', 'Anita Reddy', '+91-9876543217', 'completed', 20000, 12, datetime('now', '-3 days', '-4 hours'), datetime('now', '-3 days', '-2 hours'), 0, 4000, 'Family pool game', datetime('now', '-3 days', '-4 hours'), datetime('now', '-3 days', '-2 hours'));
+    ('sess_012', 'QZ-20241129-003', 'res_pool_01', 'cust_008', 'Anita Reddy', '+91-9876543217', 'completed', 200, 12, datetime('now', '-3 days', '-4 hours'), datetime('now', '-3 days', '-2 hours'), 0, 400, 'Family pool game', datetime('now', '-3 days', '-4 hours'), datetime('now', '-3 days', '-2 hours'));
 
 -- ============================================================================
 -- Session Pauses (related to sessions above)
@@ -756,52 +756,52 @@ INSERT OR IGNORE INTO food_items (id, category_id, name, price, is_available, cr
 -- ============================================================================
 -- Session bills (for completed sessions)
 INSERT OR IGNORE INTO bills (id, bill_number, session_id, customer_name, session_amount, food_amount, total_amount, created_at, updated_at) VALUES
-    ('bill_001', 'BILL-20241130-001', 'sess_004', 'Rahul Sharma', 6000, 0, 6000, datetime('now', '-1 day', '-1 hour'), datetime('now', '-1 day', '-1 hour')),
-    ('bill_002', 'BILL-20241130-002', 'sess_005', 'Priya Patel', 4000, 3000, 7000, datetime('now', '-1 day', '-2 hours'), datetime('now', '-1 day', '-2 hours')),
-    ('bill_003', 'BILL-20241130-003', 'sess_006', 'Sneha Deshmukh', 2700, 0, 2700, datetime('now', '-1 day', '-3.5 hours'), datetime('now', '-1 day', '-3.5 hours')),
-    ('bill_004', 'BILL-20241129-001', 'sess_007', 'Amit Singh', 6000, 2500, 8500, datetime('now', '-2 days', '-1 hour'), datetime('now', '-2 days', '-1 hour')),
-    ('bill_005', 'BILL-20241129-002', 'sess_008', 'Karan Mehta', 3000, 4000, 7000, datetime('now', '-2 days', '-3 hours'), datetime('now', '-2 days', '-3 hours')),
-    ('bill_006', 'BILL-20241128-001', 'sess_009', 'Vikram Joshi', 9000, 0, 9000, datetime('now', '-3 days', '0 hours'), datetime('now', '-3 days', '0 hours')),
-    ('bill_007', 'BILL-20241129-003', 'sess_012', 'Anita Reddy', 4000, 6000, 10000, datetime('now', '-3 days', '-2 hours'), datetime('now', '-3 days', '-2 hours'));
+    ('bill_001', 'BILL-20241130-001', 'sess_004', 'Rahul Sharma', 600, 0, 600, datetime('now', '-1 day', '-1 hour'), datetime('now', '-1 day', '-1 hour')),
+    ('bill_002', 'BILL-20241130-002', 'sess_005', 'Priya Patel', 400, 30, 430, datetime('now', '-1 day', '-2 hours'), datetime('now', '-1 day', '-2 hours')),
+    ('bill_003', 'BILL-20241130-003', 'sess_006', 'Sneha Deshmukh', 270, 0, 270, datetime('now', '-1 day', '-3.5 hours'), datetime('now', '-1 day', '-3.5 hours')),
+    ('bill_004', 'BILL-20241129-001', 'sess_007', 'Amit Singh', 600, 25, 625, datetime('now', '-2 days', '-1 hour'), datetime('now', '-2 days', '-1 hour')),
+    ('bill_005', 'BILL-20241129-002', 'sess_008', 'Karan Mehta', 300, 40, 340, datetime('now', '-2 days', '-3 hours'), datetime('now', '-2 days', '-3 hours')),
+    ('bill_006', 'BILL-20241128-001', 'sess_009', 'Vikram Joshi', 900, 0, 900, datetime('now', '-3 days', '0 hours'), datetime('now', '-3 days', '0 hours')),
+    ('bill_007', 'BILL-20241129-003', 'sess_012', 'Anita Reddy', 400, 60, 460, datetime('now', '-3 days', '-2 hours'), datetime('now', '-3 days', '-2 hours'));
 
 -- Food-only bills (walk-in)
 INSERT OR IGNORE INTO bills (id, bill_number, session_id, customer_name, session_amount, food_amount, total_amount, created_at, updated_at) VALUES
-    ('bill_008', 'BILL-20241201-001', NULL, 'Walk-in Customer', 0, 5500, 5500, datetime('now', '-2 hours'), datetime('now', '-2 hours')),
-    ('bill_009', 'BILL-20241201-002', NULL, 'Takeaway Order', 0, 8000, 8000, datetime('now', '-1 hour'), datetime('now', '-1 hour'));
+    ('bill_008', 'BILL-20241201-001', NULL, 'Walk-in Customer', 0, 55, 55, datetime('now', '-2 hours'), datetime('now', '-2 hours')),
+    ('bill_009', 'BILL-20241201-002', NULL, 'Takeaway Order', 0, 80, 80, datetime('now', '-1 hour'), datetime('now', '-1 hour'));
 
 -- ============================================================================
 -- Bill Items (with correct price snapshots)
 -- ============================================================================
 -- Bill 002: Priya Patel - Pool session + food
 INSERT OR IGNORE INTO bill_items (id, bill_id, food_item_id, item_name_snapshot, unit_price, quantity, total_price, created_at) VALUES
-    ('bi_001', 'bill_002', 'item_soda', 'Soft Drink (300ml)', 3000, 1, 3000, datetime('now', '-1 day', '-2 hours'));
+    ('bi_001', 'bill_002', 'item_soda', 'Soft Drink (300ml)', 30, 1, 30, datetime('now', '-1 day', '-2 hours'));
 
 -- Bill 004: Amit Singh - Big Snooker + snack
 INSERT OR IGNORE INTO bill_items (id, bill_id, food_item_id, item_name_snapshot, unit_price, quantity, total_price, created_at) VALUES
-    ('bi_002', 'bill_004', 'item_samosa', 'Samosa (2 pcs)', 2500, 1, 2500, datetime('now', '-2 days', '-1 hour'));
+    ('bi_002', 'bill_004', 'item_samosa', 'Samosa (2 pcs)', 25, 1, 25, datetime('now', '-2 days', '-1 hour'));
 
 -- Bill 005: Karan Mehta - PS5 + food
 INSERT OR IGNORE INTO bill_items (id, bill_id, food_item_id, item_name_snapshot, unit_price, quantity, total_price, created_at) VALUES
-    ('bi_003', 'bill_005', 'item_burger', 'Veg Burger', 8000, 1, 8000, datetime('now', '-2 days', '-3 hours')),
-    ('bi_004', 'bill_005', 'item_soda', 'Soft Drink (300ml)', 3000, 1, 3000, datetime('now', '-2 days', '-3 hours')),
-    ('bi_005', 'bill_005', 'item_chips', 'Chips (Lays)', 3000, 1, 3000, datetime('now', '-2 days', '-3 hours'));
+    ('bi_003', 'bill_005', 'item_burger', 'Veg Burger', 80, 1, 80, datetime('now', '-2 days', '-3 hours')),
+    ('bi_004', 'bill_005', 'item_soda', 'Soft Drink (300ml)', 30, 1, 30, datetime('now', '-2 days', '-3 hours')),
+    ('bi_005', 'bill_005', 'item_chips', 'Chips (Lays)', 30, 1, 30, datetime('now', '-2 days', '-3 hours'));
 
 -- Bill 007: Anita Reddy - Pool + meal
 INSERT OR IGNORE INTO bill_items (id, bill_id, food_item_id, item_name_snapshot, unit_price, quantity, total_price, created_at) VALUES
-    ('bi_006', 'bill_007', 'item_burger', 'Veg Burger', 8000, 1, 8000, datetime('now', '-3 days', '-2 hours')),
-    ('bi_007', 'bill_007', 'item_juice', 'Fresh Juice (200ml)', 4000, 1, 4000, datetime('now', '-3 days', '-2 hours')),
-    ('bi_008', 'bill_007', 'item_fries', 'French Fries', 3000, 1, 3000, datetime('now', '-3 days', '-2 hours'));
+    ('bi_006', 'bill_007', 'item_burger', 'Veg Burger', 80, 1, 80, datetime('now', '-3 days', '-2 hours')),
+    ('bi_007', 'bill_007', 'item_juice', 'Fresh Juice (200ml)', 40, 1, 40, datetime('now', '-3 days', '-2 hours')),
+    ('bi_008', 'bill_007', 'item_fries', 'French Fries', 30, 1, 30, datetime('now', '-3 days', '-2 hours'));
 
 -- Food-only bill 008: Walk-in
 INSERT OR IGNORE INTO bill_items (id, bill_id, food_item_id, item_name_snapshot, unit_price, quantity, total_price, created_at) VALUES
-    ('bi_009', 'bill_008', 'item_burger', 'Veg Burger', 8000, 1, 8000, datetime('now', '-2 hours')),
-    ('bi_010', 'bill_008', 'item_soda', 'Soft Drink (300ml)', 3000, 1, 3000, datetime('now', '-2 hours'));
+    ('bi_009', 'bill_008', 'item_burger', 'Veg Burger', 80, 1, 80, datetime('now', '-2 hours')),
+    ('bi_010', 'bill_008', 'item_soda', 'Soft Drink (300ml)', 30, 1, 30, datetime('now', '-2 hours'));
 
 -- Food-only bill 009: Takeaway
 INSERT OR IGNORE INTO bill_items (id, bill_id, food_item_id, item_name_snapshot, unit_price, quantity, total_price, created_at) VALUES
-    ('bi_011', 'bill_009', 'item_pizza', 'Personal Pizza', 12000, 1, 12000, datetime('now', '-1 hour')),
-    ('bi_012', 'bill_009', 'item_soda', 'Soft Drink (300ml)', 3000, 2, 6000, datetime('now', '-1 hour')),
-    ('bi_013', 'bill_009', 'item_water', 'Water Bottle (500ml)', 2000, 1, 2000, datetime('now', '-1 hour'));
+    ('bi_011', 'bill_009', 'item_pizza', 'Personal Pizza', 120, 1, 120, datetime('now', '-1 hour')),
+    ('bi_012', 'bill_009', 'item_soda', 'Soft Drink (300ml)', 30, 2, 60, datetime('now', '-1 hour')),
+    ('bi_013', 'bill_009', 'item_water', 'Water Bottle (500ml)', 20, 1, 20, datetime('now', '-1 hour'));
 
 -- ============================================================================
 -- Trigger to auto-update bill totals from bill_items

@@ -104,19 +104,15 @@ export default function StartSessionModal({
   //   setCustomHours((prev) => prev + 0.5);
   // };
   const decreaseHours = () => {
-    setCustomHours((prev) => {
-      const next = Math.max(2.5, prev - 0.5);
-      onDurationChange(next * 60);
-      return next;
-    });
+    const next = Math.max(2.5, customHours - 0.5);
+    setCustomHours(next);
+    onDurationChange(next * 60);
   };
 
   const increaseHours = () => {
-    setCustomHours((prev) => {
-      const next = prev + 0.5;
-      onDurationChange(next * 60);
-      return next;
-    });
+    const next = customHours + 0.5;
+    setCustomHours(next);
+    onDurationChange(next * 60);
   };
 
   const [errors, setErrors] = useState<{

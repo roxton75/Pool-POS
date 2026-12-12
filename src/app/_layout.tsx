@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { StatusBar } from "react-native";
 import { ThemeProvider, useTheme } from "../theme/ThemeProvider";
 import { DatabaseProvider } from "../database";
+import { ToastProvider } from "../services/toast.service";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -36,10 +37,12 @@ export default function RootLayout() {
     <ThemeProvider>
       <AppStatusBar />
       <DatabaseProvider>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(main)" />
-        </Stack>
+        <ToastProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(main)" />
+          </Stack>
+        </ToastProvider>
       </DatabaseProvider>
     </ThemeProvider>
   );

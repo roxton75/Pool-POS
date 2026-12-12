@@ -13,6 +13,8 @@ import type {
   UpdateSessionInput,
 } from "../types/session";
 import { calculateSessionAmount } from "../utils/billing";
+import { soundService } from "./sound.service";
+import { sessionTimeoutService } from "./sessionTimeout.service";
 
 function createId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -54,8 +56,17 @@ async function getInitialGracePeriod(db: SQLiteDatabase): Promise<number> {
     "SELECT value FROM settings WHERE key = 'initial_grace_minutes'",
   );
 
-  const value = Number(setting?.value ?? 5);
-  return Number.isInteger(value) && value >= 0 ? value : 5;
+  const value = Number(setting?.value ?? 12); // 12 minutes grace period as per business rules
+  return Number.isInteger(value) && value >= 0 ? value : 12;
+}
+
+async function getRoundingAmount(db: SQLiteDatabase): Promise<number> {
+  const setting = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM settings WHERE key = 'round_up_to'",
+  );
+
+  const value = Number(setting?.value ?? 10);
+  return Number.isInteger(value) && value > 0 ? value : 10;
 }
 
 async function getPauseTotals(
@@ -96,10 +107,17 @@ async function calculateBilling(
 
   const billableSeconds = Math.max(0, elapsedForBilling - pausedSeconds);
 
+  // Fetch billing settings
+  const gracePeriodMinutes = await getInitialGracePeriod(db);
+  const gracePeriodSeconds = gracePeriodMinutes * 60;
+  const roundUpTo = await getRoundingAmount(db);
+
   const totalAmount = calculateSessionAmount(
     session.rateSnapshot,
     elapsedForBilling,
     pausedSeconds,
+    gracePeriodSeconds,
+    roundUpTo,
   );
 
   return { elapsedSeconds, pausedSeconds, billableSeconds, totalAmount };
@@ -161,6 +179,10 @@ export const sessionService = {
     const created = await sessionRepository.getById(db, sessionId);
     if (!created)
       throw new Error("Session was created but could not be loaded.");
+
+    // Play session start sound
+    await soundService.play("session_start");
+
     return created;
   },
 
@@ -184,6 +206,9 @@ export const sessionService = {
 
     const updated = await sessionRepository.getById(db, sessionId);
     if (!updated) throw new Error("Session could not be loaded.");
+
+    await soundService.play("session_pause");
+
     return updated;
   },
 
@@ -208,6 +233,9 @@ export const sessionService = {
 
     const updated = await sessionRepository.getById(db, sessionId);
     if (!updated) throw new Error("Session could not be loaded.");
+
+    await soundService.play("session_resume");
+
     return updated;
   },
 
@@ -290,6 +318,8 @@ export const sessionService = {
       );
     }
 
+    await soundService.play("session_admin_end");
+
     return { session: completedSession, bill };
   },
 
@@ -316,6 +346,9 @@ export const sessionService = {
 
     const cancelled = await sessionRepository.getById(db, sessionId);
     if (!cancelled) throw new Error("Session could not be loaded.");
+
+    await soundService.play("session_admin_end");
+
     return cancelled;
   },
 

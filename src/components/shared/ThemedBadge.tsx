@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Circle,
+  Clock,
   PauseCircle,
   XCircle,
 } from "lucide-react-native";
@@ -33,7 +34,8 @@ export type ThemedBadgeVariant =
   | "info"
   | "neutral"
   | "accent"
-  | "active";
+  | "active"
+  | "duration";
 
 export type ThemedBadgeSize = "sm" | "md";
 
@@ -54,6 +56,7 @@ const badgeIcons = {
   neutral: Circle,
   accent: Activity,
   active: Activity,
+  duration: Clock,
 };
 
 const activeColors = {
@@ -66,6 +69,19 @@ const activeColors = {
     foreground: "#6D28D9",
     background: "#7C3AED",
     shadow: "#7C3AED",
+  },
+};
+
+const durationColors = {
+  dark: {
+    foreground: "#FFFFFF",
+    background: "#EC4899",
+    shadow: "#EC4899",
+  },
+  light: {
+    foreground: "#FFFFFF",
+    background: "#EC4899",
+    shadow: "#EC4899",
   },
 };
 
@@ -109,6 +125,7 @@ export function ThemedBadge({
     neutral: [darkColors.surfaceSecondary, lightColors.surfaceSecondary],
     accent: [darkColors.accent, lightColors.accent],
     active: [activeColors.dark.background, activeColors.light.background],
+    duration: [durationColors.dark.background, durationColors.light.background],
   } as const;
 
   const foregrounds = {
@@ -119,6 +136,7 @@ export function ThemedBadge({
     neutral: [darkColors.text.secondary, lightColors.text.secondary],
     accent: [darkColors.accent, lightColors.accent],
     active: [activeColors.dark.foreground, activeColors.light.foreground],
+    duration: [durationColors.dark.foreground, durationColors.light.foreground],
   } as const;
   const iconColor = foregrounds[variant][mode === "dark" ? 0 : 1];
 
