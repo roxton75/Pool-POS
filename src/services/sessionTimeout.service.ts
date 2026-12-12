@@ -17,6 +17,8 @@ export class SessionTimeoutService {
   private timeouts: Map<string, ActiveTimeout> = new Map();
   private appStateSubscription: { remove: () => void } | null = null;
   private isInitialized = false;
+  private initializationPromise: Promise<void> | null = null;
+  private autoEndPromises = new Map<string, Promise<void>>();
   private reconciliationInterval: ReturnType<typeof setInterval> | null = null;
   private showToastCallback: ToastCallback | null = null;
   private db: SQLiteDatabase | null = null;
@@ -43,14 +45,20 @@ export class SessionTimeoutService {
    */
   async initialize(db: SQLiteDatabase): Promise<void> {
     if (this.isInitialized) return;
+    if (this.initializationPromise) return this.initializationPromise;
 
     this.db = db;
 
-    // Load existing active sessions and set up timeouts
-    await this.reconcileExpiredSessions();
-    this.setupAppStateListener();
-    this.startReconciliationInterval();
-    this.isInitialized = true;
+    this.initializationPromise = (async () => {
+      await this.reconcileExpiredSessions();
+      this.setupAppStateListener();
+      this.startReconciliationInterval();
+      this.isInitialized = true;
+    })().finally(() => {
+      this.initializationPromise = null;
+    });
+
+    return this.initializationPromise;
   }
 
   private setupAppStateListener(): void {
@@ -118,7 +126,10 @@ export class SessionTimeoutService {
     // Calculate when the session should end
     const startedAt = new Date(session.startedAt).getTime();
     const pausedSeconds = session.totalPausedSeconds ?? 0;
-    const endTime = startedAt + session.durationMinutes * 60000;
+    const endTime =
+      startedAt +
+      session.durationMinutes * 60000 +
+      pausedSeconds * 1000;
     const delay = endTime - Date.now();
 
     if (delay <= 0) {
@@ -147,6 +158,20 @@ export class SessionTimeoutService {
   }
 
   private async autoEndSession(session: Session): Promise<void> {
+    const inFlight = this.autoEndPromises.get(session.id);
+    if (inFlight) return inFlight;
+
+    const autoEnd = this.runAutoEndSession(session);
+    this.autoEndPromises.set(session.id, autoEnd);
+
+    try {
+      await autoEnd;
+    } finally {
+      this.autoEndPromises.delete(session.id);
+    }
+  }
+
+  private async runAutoEndSession(session: Session): Promise<void> {
     const db = this.getDatabase();
 
     // Double-check session still exists and is active

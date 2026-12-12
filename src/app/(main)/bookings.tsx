@@ -28,6 +28,8 @@ import StartSessionModal from "../../components/bookings/StartSessionModal";
 import type {
   BookingResource,
   Session,
+  SessionStatus,
+  BillingSnapshot,
   SessionAction,
 } from "../../components/bookings/types";
 
@@ -87,7 +89,33 @@ export default function BookingsScreen() {
     [sessionRows],
   );
 
-  const { billing, now } = useSessionTiming(sessions);
+  // Map session rows to properly typed Session objects
+  const typedSessions = useMemo<Session[]>(
+    () =>
+      sessionRows.map((row) => ({
+        id: row.id,
+        bookingNumber: row.bookingNumber,
+        resourceId: row.resourceId,
+        customerId: row.customerId,
+        customerName: row.customerName,
+        customerPhone: row.customerPhone,
+        status: row.status as SessionStatus,
+        rateSnapshot: row.rateSnapshot,
+        gracePeriodSnapshot: row.gracePeriodSnapshot,
+        startedAt: row.startedAt,
+        originalStartedAt: row.originalStartedAt ?? row.startedAt,
+        endedAt: row.endedAt,
+        totalPausedSeconds: row.totalPausedSeconds,
+        totalAmount: row.totalAmount,
+        durationMinutes: row.durationMinutes,
+        notes: row.notes,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      })),
+    [sessionRows],
+  );
+
+  const { billing, now } = useSessionTiming(typedSessions);
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
   const [resourcesLoaded, setResourcesLoaded] = useState(
     () => bookingsHasLoaded,
@@ -135,6 +163,16 @@ export default function BookingsScreen() {
 
   const [selectedResource, setSelectedResource] =
     useState<BookingResource | null>(null);
+
+  const [bookingDetail, setBookingDetail] = useState<{
+    session: Session;
+    resource: { id: string; name: string; ratePerHour: number; type: string };
+    billing: BillingSnapshot | undefined;
+    now: number;
+    onAction: (action: "pause" | "resume" | "complete" | "cancel" | "close") => void;
+    onUpdateTime: (minutes: number | null) => void;
+    onAddFood: () => void;
+  } | null>(null);
 
   const [startModalVisible, setStartModalVisible] = useState(false);
   const [selectedResourceId, setSelectedResourceId] = useState("");
@@ -203,6 +241,31 @@ export default function BookingsScreen() {
 
     if (session) {
       setSelectedResource(resource);
+      setBookingDetail({
+        session,
+        resource: {
+          id: resource.id,
+          name: resource.name,
+          ratePerHour: resource.ratePerHour,
+          type: resource.type,
+        },
+        billing: billing[session.id],
+        now,
+        onAction: async (action) => {
+          if (action === "close") {
+            setBookingDetail(null);
+            return;
+          }
+          await runSessionAction(session, action);
+        },
+        onUpdateTime: async (minutes) => {
+          // Update duration in RightPanel
+          // This would need a service call to update the session
+        },
+        onAddFood: () => {
+          // TODO: Open food menu
+        },
+      });
       return;
     }
 
@@ -403,7 +466,33 @@ export default function BookingsScreen() {
               (item) => item.id === session.resourceId,
             );
 
-            if (resource) setSelectedResource(resource);
+            if (resource) {
+              setSelectedResource(resource);
+              setBookingDetail({
+                session,
+                resource: {
+                  id: resource.id,
+                  name: resource.name,
+                  ratePerHour: resource.ratePerHour,
+                  type: resource.type,
+                },
+                billing: billing[session.id],
+                now,
+                onAction: async (action) => {
+                  if (action === "close") {
+                    setBookingDetail(null);
+                    return;
+                  }
+                  await runSessionAction(session, action);
+                },
+                onUpdateTime: async (minutes) => {
+                  // TODO: Implement update time
+                },
+                onAddFood: () => {
+                  // TODO: Open food menu
+                },
+              });
+            }
           }}
           // onLayout={(e) => {
           //   console.log("ActiveSessions layout:", e.nativeEvent.layout);
@@ -415,6 +504,7 @@ export default function BookingsScreen() {
 
       {/* Right operations panel */}
       <RightPanel
+        screen="bookings"
         width={290}
         selectedResource={
           selectedResource
@@ -440,11 +530,12 @@ export default function BookingsScreen() {
                 })(),
                 status:
                   activeByResource.get(selectedResource.id)?.status === "paused"
-                    ? "paused"
-                    : "occupied",
+                    ? ("paused" as const)
+                    : ("occupied" as const),
               }
             : undefined
         }
+        bookingDetail={bookingDetail}
       />
 
       {/* Start session modal */}

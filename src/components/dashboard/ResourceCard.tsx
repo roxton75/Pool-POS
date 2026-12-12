@@ -148,7 +148,7 @@ export default function ResourceCard({
                 />
               )}
 
-              <ThemedText variant="heading1">
+              <ThemedText variant="heading1" color="pink">
                 {formatDuration(elapsedSeconds)}
               </ThemedText>
 

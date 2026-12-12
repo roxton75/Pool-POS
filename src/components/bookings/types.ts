@@ -1,4 +1,4 @@
-import type { Session } from "../../types/session";
+import type { Session, SessionStatus } from "../../types/session";
 
 export type BookingResource = {
   id: string;
@@ -18,4 +18,4 @@ export type BillingSnapshot = {
 
 export type SessionAction = "pause" | "resume" | "complete" | "cancel" | "reset";
 
-export type { Session };
+export type { Session, SessionStatus };

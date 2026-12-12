@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable react/no-unescaped-entities */
 
@@ -35,7 +36,7 @@ import StartSessionModal from "../../components/bookings/StartSessionModal";
 
 import type { BookingResource } from "../../components/bookings/types";
 import type { Resource } from "../../types";
-import type { Session } from "../../types/session";
+import type { Session, SessionStatus } from "../../types/session";
 
 import {
   useLiveBookingResources,
@@ -44,9 +45,10 @@ import {
 } from "../../hooks/useLiveBookings";
 
 import { useDatabase, useDrizzle } from "../../database";
-import { bills } from "../../database/schema";
+import { bills, sessions } from "../../database/schema";
 import { sessionService } from "../../services/session.service";
 import { useSessionTiming } from "../../hooks/useSessionTiming";
+import { getSessionTiming } from "../../stores/useSessionTimingStore";
 
 import { spacing } from "../../theme";
 
@@ -121,6 +123,15 @@ function getSessionStatus(status: string): {
   }
 }
 
+// Map Drizzle session row to typed Session with SessionStatus
+function mapSessionRowToSession(row: typeof sessions.$inferSelect): Session {
+  return {
+    ...row,
+    status: row.status as SessionStatus,
+    originalStartedAt: row.originalStartedAt ?? row.startedAt,
+  };
+}
+
 export default function DashboardScreen() {
   const router = useRouter();
 
@@ -145,9 +156,7 @@ export default function DashboardScreen() {
   const activeSessions = activeSessionsQuery.data ?? [];
   const allSessions = allSessionsQuery.data ?? [];
   const allBills =
-    billsQuery.updatedAt !== undefined
-      ? billsQuery.data
-      : (cachedBills ?? []);
+    billsQuery.updatedAt !== undefined ? billsQuery.data : (cachedBills ?? []);
 
   // All four queries must finish before the initial loading state ends.
   const queriesReady =
@@ -199,11 +208,13 @@ export default function DashboardScreen() {
   // Find active sessions by resource.
   const sessionsByResource = useMemo(
     () =>
-      new Map(activeSessions.map((session) => [session.resourceId, session])),
+      new Map(
+        activeSessions.map(mapSessionRowToSession).map((session) => [session.resourceId, session])
+      ),
     [activeSessions],
   );
 
-  const { billing, now } = useSessionTiming(activeSessions as Session[]);
+  const { billing, now } = useSessionTiming(activeSessions.map(mapSessionRowToSession));
 
   // Resources available for new sessions.
   const availableBookingResources = useMemo<BookingResource[]>(
@@ -314,10 +325,10 @@ export default function DashboardScreen() {
           const status: ResourceCardProps["status"] = resource.isMaintenance
             ? "maintenance"
             : sessionStatus === "paused"
-            ? "paused"
-            : sessionStatus === "active"
-            ? "occupied"
-            : "available";
+              ? "paused"
+              : sessionStatus === "active"
+                ? "occupied"
+                : "available";
 
           return {
             id: resource.id,
@@ -328,7 +339,8 @@ export default function DashboardScreen() {
             ratePerHour: resource.ratePerHour,
             status,
             session:
-              session && (sessionStatus === "active" || sessionStatus === "paused")
+              session &&
+              (sessionStatus === "active" || sessionStatus === "paused")
                 ? {
                     startedAt: session.startedAt,
                     originalStartedAt:
@@ -561,15 +573,36 @@ export default function DashboardScreen() {
 
       {/* Right Operations Panel */}
       <RightPanel
+        screen="dashboard"
         width={290}
         selectedResource={
           selectedResource
-            ? {
+            ? ({
                 id: selectedResource.id,
                 name: selectedResource.name,
                 ratePerHour: selectedResource.ratePerHour,
-                status: "occupied",
-              }
+                elapsedMinutes: Math.floor(
+                  (() => {
+                    const session = sessionsByResource.get(selectedResource.id);
+                    return session
+                      ? (billing[session.id] ?? getSessionTiming(session, now))
+                          .billableSeconds
+                      : 0;
+                  })() / 60,
+                ),
+                amountDue: (() => {
+                  const session = sessionsByResource.get(selectedResource.id);
+                  return session
+                    ? (billing[session.id] ?? getSessionTiming(session, now))
+                        .totalAmount
+                    : 0;
+                })(),
+                status:
+                  sessionsByResource.get(selectedResource.id)?.status ===
+                  "paused"
+                    ? "paused"
+                    : "occupied",
+              } as const)
             : undefined
         }
       />

@@ -113,7 +113,7 @@ export default function BookingResourceCard({
                   Estimated session cost
                 </ThemedText>
 
-                <ThemedText variant="caption" color="secondary">
+                <ThemedText variant="caption" color="pink">
                   {formatDuration(elapsedSeconds)}
                 </ThemedText>
               </View>

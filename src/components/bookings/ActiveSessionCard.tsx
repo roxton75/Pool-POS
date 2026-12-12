@@ -152,7 +152,7 @@ export default function ActiveSessionCard({
       <View style={styles.metrics}>
         <Metric
           label="Duration"
-          value={formatDuration(elapsedSeconds)}
+          value={<ThemedText variant="heading2" color="pink">{formatDuration(elapsedSeconds)}</ThemedText>}
           icon={<Clock3 size={15} color={darkColors.text.secondary} />}
         />
 
@@ -233,7 +233,7 @@ function Metric({
   icon,
 }: {
   label: string;
-  value: string;
+  value: string | React.ReactNode;
   icon?: React.ReactNode;
 }) {
   return (

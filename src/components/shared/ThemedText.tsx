@@ -14,7 +14,8 @@ export type ThemeTextColor =
   | "accentSecondary"
   | "sage"
   | "success"
-  | "error";
+  | "error"
+  | "pink";
 
 export interface ThemedTextProps extends Omit<TextProps, "style"> {
   variant?: keyof typeof typography;
@@ -68,6 +69,11 @@ export function ThemedText({
       case "error":
         darkColor = darkColors.status.error;
         lightColor = lightColors.status.error;
+        break;
+
+      case "pink":
+        darkColor = "#EC4899";
+        lightColor = "#EC4899";
         break;
     }
 
