@@ -1,6 +1,12 @@
-import React, { useState, createContext, useContext, ReactNode, useRef, useEffect } from "react";
-import { Animated, View, Text, StyleSheet, Easing } from "react-native";
-import { useTheme } from "../theme";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 interface Toast {
   id: string;
@@ -10,11 +16,24 @@ interface Toast {
 }
 
 interface ToastContextValue {
-  show: (message: string, options?: { duration?: number; type?: "info" | "success" | "error" | "warning" }) => void;
+  show: (
+    message: string,
+    options?: {
+      duration?: number;
+      type?: "info" | "success" | "error" | "warning";
+    },
+  ) => void;
   hide: (id: string) => void;
 }
 
+interface ToastProviderProps {
+  children: ReactNode;
+}
+
 const ToastContext = createContext<ToastContextValue | null>(null);
+
+// Module-level counter avoids generating random IDs during rendering.
+let toastIdCounter = 0;
 
 export function useToast() {
   const context = useContext(ToastContext);
@@ -26,55 +45,61 @@ export function useToast() {
   return context;
 }
 
-interface ToastProviderProps {
-  children: ReactNode;
-}
-
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const show = (message: string, options?: { duration?: number; type?: "info" | "success" | "error" | "warning" }) => {
-    const id = Math.random().toString(36).substring(2, 9);
-    const duration = options?.duration ?? 3000;
+  const hide = useCallback((id: string) => {
+    setToasts((previous) => previous.filter((toast) => toast.id !== id));
+  }, []);
 
-    const toast: Toast = {
-      id,
-      message,
-      duration,
-      type: options?.type ?? "info",
-    };
+  const show = useCallback(
+    (
+      message: string,
+      options?: {
+        duration?: number;
+        type?: "info" | "success" | "error" | "warning";
+      },
+    ) => {
+      const id = `toast-${++toastIdCounter}`;
 
-    setToasts((prev) => [...prev, toast]);
+      const toast: Toast = {
+        id,
+        message,
+        duration: options?.duration ?? 3000,
+        type: options?.type ?? "info",
+      };
 
-    setTimeout(() => {
-      hide(id);
-    }, duration);
-  };
-
-  const hide = (id: string) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  };
+      setToasts((previous) => [...previous, toast]);
+    },
+    [],
+  );
 
   return (
     <ToastContext.Provider value={{ show, hide }}>
       {children}
+
       <View style={styles.container} pointerEvents="none">
         {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onClose={() => hide(toast.id)} />
+          <Toast key={toast.id} toast={toast} onClose={hide} />
         ))}
       </View>
     </ToastContext.Provider>
   );
 }
 
-function Toast({ toast, onClose }: { toast: Toast; onClose: (id: string) => void }) {
-  const { colors } = useTheme();
+function Toast({
+  toast,
+  onClose,
+}: {
+  toast: Toast;
+  onClose: (id: string) => void;
+}) {
+  // State initializers avoid accessing ref.current during render.
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [slideAnim] = useState(() => new Animated.Value(50));
 
-  const fadeAnim = React.useRef(new Animated.Value(0)).current;
-  const slideAnim = React.useRef(new Animated.Value(50)).current;
-
-  React.useEffect(() => {
-    Animated.parallel([
+  useEffect(() => {
+    const entranceAnimation = Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 250,
@@ -87,27 +112,38 @@ function Toast({ toast, onClose }: { toast: Toast; onClose: (id: string) => void
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]).start();
-  }, []);
+    ]);
 
-  const fadeOut = () => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 200,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: -50,
-        duration: 200,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      // The parent will handle removal
-    });
-  };
+    entranceAnimation.start();
+
+    const timeout = setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 0,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: -50,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) {
+          onClose(toast.id);
+        }
+      });
+    }, toast.duration ?? 3000);
+
+    return () => {
+      clearTimeout(timeout);
+      entranceAnimation.stop();
+      fadeAnim.stopAnimation();
+      slideAnim.stopAnimation();
+    };
+  }, [fadeAnim, slideAnim, toast.duration, toast.id, onClose]);
 
   const backgroundColors = {
     info: "#2196F3",
@@ -116,7 +152,7 @@ function Toast({ toast, onClose }: { toast: Toast; onClose: (id: string) => void
     warning: "#FF9800",
   };
 
-  const backgroundColor = toast.type && backgroundColors[toast.type as keyof typeof backgroundColors] ? backgroundColors[toast.type as keyof typeof backgroundColors] : backgroundColors.info;
+  const backgroundColor = backgroundColors[toast.type ?? "info"];
 
   return (
     <View style={styles.toastWrapper}>

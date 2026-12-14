@@ -60,15 +60,6 @@ async function getInitialGracePeriod(db: SQLiteDatabase): Promise<number> {
   return Number.isInteger(value) && value >= 0 ? value : 12;
 }
 
-async function getRoundingAmount(db: SQLiteDatabase): Promise<number> {
-  const setting = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM settings WHERE key = 'round_up_to'",
-  );
-
-  const value = Number(setting?.value ?? 10);
-  return Number.isInteger(value) && value > 0 ? value : 10;
-}
-
 async function getPauseTotals(
   db: SQLiteDatabase,
   sessionId: string,
@@ -92,35 +83,26 @@ async function calculateBilling(
   now: string,
 ): Promise<SessionBilling> {
   const end = session.endedAt ?? now;
+
   const elapsedSeconds = secondsBetween(session.startedAt, end);
+
   const { pausedSeconds } = await getPauseTotals(db, session.id, now);
 
-  let elapsedForBilling: number;
-
-  if (session.durationMinutes !== null && session.durationMinutes > 0) {
-    // Fixed duration session: bill based on selected duration
-    elapsedForBilling = session.durationMinutes * 60;
-  } else {
-    // Pay as you go: bill based on actual elapsed time
-    elapsedForBilling = elapsedSeconds;
-  }
-
-  const billableSeconds = Math.max(0, elapsedForBilling - pausedSeconds);
-
-  // Fetch billing settings
-  const gracePeriodMinutes = await getInitialGracePeriod(db);
-  const gracePeriodSeconds = gracePeriodMinutes * 60;
-  const roundUpTo = await getRoundingAmount(db);
+  const billableSeconds = Math.max(0, elapsedSeconds - pausedSeconds);
 
   const totalAmount = calculateSessionAmount(
     session.rateSnapshot,
-    elapsedForBilling,
+    elapsedSeconds,
     pausedSeconds,
-    gracePeriodSeconds,
-    roundUpTo,
+    session.gracePeriodSnapshot,
   );
 
-  return { elapsedSeconds, pausedSeconds, billableSeconds, totalAmount };
+  return {
+    elapsedSeconds,
+    pausedSeconds,
+    billableSeconds,
+    totalAmount,
+  };
 }
 
 export const sessionService = {

@@ -1,50 +1,58 @@
 /**
- * All monetary values are stored as whole rupees.
- * Hourly rates are rupees per hour.
+ * Q-Zone POS Billing Rules
  *
- * Billing Rules:
- * 1. 12-minute grace period — No charge if session ends within grace
- * 2. Proportional extra billing — After grace, billed per minute at hourly rate / 60
- * 3. Final amount rounded up to nearest ₹10 (configurable)
- * 4. Minimum charge — ₹50 (covers grace period exit)
+ * - Hourly rates are stored in whole rupees.
+ * - Grace period controls when billing becomes visible.
+ * - Once grace expires, charge for the ENTIRE active duration.
+ * - Paused time is excluded.
+ * - Amount is rounded up to the next whole rupee.
+ * - No minimum charge or denomination-based rounding.
  */
 
-// Grace period in seconds (12 minutes)
-const DEFAULT_GRACE_PERIOD_SECONDS = 720;
+const DEFAULT_GRACE_PERIOD_MINUTES = 12;
 
+/**
+ * Calculates the session amount.
+ *
+ * Before grace expires: ₹0
+ * At/after grace expiry: charge from original session start.
+ */
 export function calculateSessionAmount(
   ratePerHour: number,
   elapsedSeconds: number,
   pausedSeconds: number,
-  gracePeriodSeconds: number = DEFAULT_GRACE_PERIOD_SECONDS,
-  roundUpTo: number = 10,
-  minCharge: number = 50,
+  gracePeriodMinutes: number = DEFAULT_GRACE_PERIOD_MINUTES,
 ): number {
+  if (
+    !Number.isFinite(ratePerHour) ||
+    !Number.isFinite(elapsedSeconds) ||
+    !Number.isFinite(pausedSeconds) ||
+    !Number.isFinite(gracePeriodMinutes) ||
+    ratePerHour <= 0
+  ) {
+    return 0;
+  }
+
   const activeSeconds = Math.max(0, elapsedSeconds - pausedSeconds);
 
-  // First 12 minutes are free
-  if (activeSeconds <= gracePeriodSeconds) {
+  const gracePeriodSeconds = Math.max(0, gracePeriodMinutes * 60);
+
+  // Do not display any charge until grace expires.
+  if (activeSeconds < gracePeriodSeconds) {
     return 0;
   }
 
-  // Billable time after grace period
-  const billableSeconds = activeSeconds - gracePeriodSeconds;
+  // Calculate from the original session start,
+  // NOT from the end of the grace period.
+  const rawAmount = (ratePerHour * activeSeconds) / 3600;
 
-  if (billableSeconds <= 0 || ratePerHour <= 0) {
-    return 0;
-  }
-
-  // Calculate amount: rate per second * billable seconds
-  const ratePerSecond = ratePerHour / 3600;
-  const rawAmount = ratePerSecond * billableSeconds;
-
-  // Round up to nearest specified amount (default ₹10)
-  const roundedAmount = Math.ceil(rawAmount / roundUpTo) * roundUpTo;
-
-  // Minimum charge
-  return Math.max(minCharge, roundedAmount);
+  // Round up to the next whole rupee.
+  return Math.ceil(rawAmount);
 }
 
+/**
+ * Calculates the final bill including food items.
+ */
 export function calculateBillTotal(
   sessionAmount: number,
   foodAmount: number,

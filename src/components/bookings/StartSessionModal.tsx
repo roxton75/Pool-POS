@@ -374,70 +374,63 @@ export default function StartSessionModal({
         <View style={styles.section}>
           <ThemedText variant="label">CUSTOMER DETAILS</ThemedText>
 
+          {/* Customer name */}
           <View style={styles.inputGroup}>
             <ThemedInput
               label="Customer name"
+              inputType="name"
               placeholder="Walk-in customer"
               value={customerName}
               onChangeText={(value) => {
                 onCustomerNameChange(value);
+
                 setErrors((prev) => ({
                   ...prev,
                   customerName: undefined,
                 }));
               }}
+              maxLength={50}
+              error={errors.customerName}
             />
-
-            {errors.customerName && (
-              <ThemedText variant="caption" color="error">
-                {errors.customerName}
-              </ThemedText>
-            )}
           </View>
 
+          {/* Phone number */}
           <View style={styles.inputGroup}>
             <ThemedInput
               label="Phone number"
+              inputType="phone"
               placeholder="10-digit mobile number (optional)"
               value={customerPhone}
               onChangeText={(value) => {
-                onCustomerPhoneChange(value.replace(/\D/g, "").slice(0, 10));
+                onCustomerPhoneChange(value);
+
                 setErrors((prev) => ({
                   ...prev,
                   customerPhone: undefined,
                 }));
               }}
-              keyboardType="phone-pad"
+              error={errors.customerPhone}
             />
-
-            {errors.customerPhone && (
-              <ThemedText variant="caption" color="error">
-                {errors.customerPhone}
-              </ThemedText>
-            )}
           </View>
 
+          {/* Session notes */}
           <View style={styles.inputGroup}>
             <ThemedInput
               label="Notes"
+              inputType="textarea"
               placeholder="Optional session notes"
               value={notes}
               onChangeText={(value) => {
                 onNotesChange(value);
+
                 setErrors((prev) => ({
                   ...prev,
                   notes: undefined,
                 }));
               }}
-              multiline
-              numberOfLines={3}
+              maxLength={250}
+              error={errors.notes}
             />
-
-            {errors.notes && (
-              <ThemedText variant="caption" color="error">
-                {errors.notes}
-              </ThemedText>
-            )}
 
             <ThemedText variant="caption" color="secondary">
               {notes.length}/250 characters

@@ -152,7 +152,7 @@ export default function ActiveSessionCard({
       <View style={styles.metrics}>
         <Metric
           label="Duration"
-          value={<ThemedText variant="heading2" color="pink">{formatDuration(elapsedSeconds)}</ThemedText>}
+          value={<ThemedText variant="heading2">{formatDuration(elapsedSeconds)}</ThemedText>}
           icon={<Clock3 size={15} color={darkColors.text.secondary} />}
         />
 
