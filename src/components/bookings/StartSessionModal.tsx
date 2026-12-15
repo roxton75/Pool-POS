@@ -1,9 +1,18 @@
+/* eslint-disable react-hooks/refs */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 // /* eslint-disable @typescript-eslint/no-unused-vars */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
 import { Image } from "expo-image";
 import { Check, Gamepad2, Minus, Package, Plus } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 
 import {
   ThemedBadge,
@@ -96,13 +105,24 @@ export default function StartSessionModal({
   const { colors } = useTheme();
   const [customHours, setCustomHours] = useState(2.5);
 
-  // const decreaseHours = () => {
-  //   setCustomHours((prev) => Math.max(2.5, prev - 0.5));
-  // };
+  const isCustomDuration =
+    durationMinutes !== null && ![30, 60, 120].includes(durationMinutes);
 
-  // const increaseHours = () => {
-  //   setCustomHours((prev) => prev + 0.5);
-  // };
+  const customAnimation = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isCustomDuration) {
+      customAnimation.setValue(0);
+
+      Animated.timing(customAnimation, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isCustomDuration, customAnimation]);
+
   const decreaseHours = () => {
     const next = Math.max(2.5, customHours - 0.5);
     setCustomHours(next);
@@ -282,6 +302,8 @@ export default function StartSessionModal({
         </View>
 
         {/* Duration selection */}
+
+        {/* Duration selection */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <ThemedText variant="label">SESSION DURATION</ThemedText>
@@ -289,7 +311,13 @@ export default function StartSessionModal({
             <ThemedText variant="caption" color="secondary">
               {durationMinutes === null
                 ? "Pay as you go"
-                : `${durationMinutes} minutes`}
+                : isCustomDuration
+                  ? `${customHours} Hours`
+                  : durationMinutes === 30
+                    ? "30 Minutes"
+                    : durationMinutes === 60
+                      ? "1 Hour"
+                      : "2 Hours"}
             </ThemedText>
           </View>
 
@@ -300,73 +328,92 @@ export default function StartSessionModal({
               size="sm"
               onPress={() => onDurationChange(null)}
             />
+
             <ThemedButton
               title="30 min"
               variant={durationMinutes === 30 ? "primary" : "outline"}
               size="sm"
               onPress={() => onDurationChange(30)}
             />
+
             <ThemedButton
-              title="1 hour"
+              title="1 hr"
               variant={durationMinutes === 60 ? "primary" : "outline"}
               size="sm"
               onPress={() => onDurationChange(60)}
             />
+
             <ThemedButton
-              title="2 hours"
+              title="2 hrs"
               variant={durationMinutes === 120 ? "primary" : "outline"}
               size="sm"
               onPress={() => onDurationChange(120)}
             />
-            {/* <ThemedInput
-              label="Custom hrs"
-              placeholder="Custom hrs"
-              value={durationMinutes && durationMinutes !== 30 && durationMinutes !== 60 && durationMinutes !== 120 ? String(durationMinutes) : ""}
-              onChangeText={(value) => {
-                const num = parseInt(value.replace(/\D/g, ""), 10);
-                if (!isNaN(num) && num > 0) {
-                  onDurationChange(num);
-                } else if (value === "") {
-                  onDurationChange(null);
-                }
+
+            <Animated.View
+              style={{
+                opacity: customAnimation.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [1, 1],
+                }),
+                transform: [
+                  {
+                    scaleX: customAnimation.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.95, 1],
+                    }),
+                  },
+                ],
               }}
-              keyboardType="numeric"
-              style={styles.customDurationInput}
-            /> */}
-            <View
-              style={[
-                styles.customDuration,
-                {
-                  backgroundColor: colors.surfaceSecondary,
-                  borderColor: colors.border,
-                },
-              ]}
             >
-              <Pressable
-                onPress={decreaseHours}
-                style={[
-                  styles.counterButton,
-                  { backgroundColor: colors.button.primary },
-                ]}
-                disabled={customHours <= 2.5}
-              >
-                <Minus size={14} strokeWidth={3} color={colors.text.muted} />
-              </Pressable>
+              {isCustomDuration ? (
+                <View
+                  style={[
+                    styles.customDuration,
+                    {
+                      backgroundColor: colors.surfaceSecondary,
+                      borderColor: colors.accent,
+                    },
+                  ]}
+                >
+                  <Pressable
+                    onPress={decreaseHours}
+                    disabled={customHours <= 2.5}
+                    style={[
+                      styles.counterButton,
+                      { backgroundColor: colors.button.primary },
+                    ]}
+                  >
+                    <Minus
+                      size={14}
+                      strokeWidth={3}
+                      color={colors.text.muted}
+                    />
+                  </Pressable>
 
-              <ThemedText variant="label" style={styles.counterValue}>
-                {customHours} hrs
-              </ThemedText>
+                  <ThemedText variant="label" style={styles.counterValue}>
+                    {customHours} hrs
+                  </ThemedText>
 
-              <Pressable
-                onPress={increaseHours}
-                style={[
-                  styles.counterButton,
-                  { backgroundColor: colors.button.primary },
-                ]}
-              >
-                <Plus size={14} strokeWidth={3} color={colors.text.muted} />
-              </Pressable>
-            </View>
+                  <Pressable
+                    onPress={increaseHours}
+                    style={[
+                      styles.counterButton,
+                      { backgroundColor: colors.button.primary },
+                    ]}
+                  >
+                    <Plus size={14} strokeWidth={3} color={colors.text.muted} />
+                  </Pressable>
+                </View>
+              ) : (
+                <ThemedButton
+                  title="Custom"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => onDurationChange(customHours * 60)}
+                />
+              )}
+            </Animated.View>
           </View>
         </View>
 

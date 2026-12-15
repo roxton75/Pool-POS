@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import {
-  ThemedCard,
+  //ThemedCard,
   ThemedInput,
   ThemedSelect,
   ThemedSwitch,
