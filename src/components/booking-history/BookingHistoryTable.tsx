@@ -25,15 +25,16 @@ type Props = {
   bookings: BookingHistoryRow[];
 };
 
+// Shared column proportions for header and rows.
 const columns = [
   { label: "BOOKING ID", flex: 1.15 },
   { label: "CUSTOMER", flex: 1.35 },
   { label: "PHONE", flex: 1.05 },
   { label: "RESOURCE", flex: 1.3 },
-  { label: "DATE", flex: 0.95 },
   { label: "DURATION", flex: 0.8 },
-  { label: "START TIME", flex: 1 },
-  { label: "END TIME", flex: 1 },
+  { label: "DATE", flex: 0.95 },
+  { label: "STARTED", flex: 1 },
+  { label: "ENDED", flex: 1 },
   { label: "AMOUNT", flex: 0.9 },
 ];
 
@@ -43,16 +44,21 @@ const formatCurrency = (amount: number) =>
 export default function BookingHistoryTable({ bookings }: Props) {
   const { progress } = useTheme();
 
-  // Header background follows the shared theme transition.
+  // Header uses the same surface colour as the table rows.
   const headerStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
       [darkColors.surface, lightColors.surface],
     ),
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [darkColors.border, lightColors.border],
+    ),
   }));
 
-  // Row separators follow the shared theme transition.
+  // Animated row separators.
   const dividerStyle = useAnimatedStyle(() => ({
     borderBottomColor: interpolateColor(
       progress.value,
@@ -70,24 +76,21 @@ export default function BookingHistoryTable({ bookings }: Props) {
   }));
 
   return (
-    <ThemedCard padding="none" style={styles.card}>
-      <View style={styles.tableContainer}>
-        <View style={styles.tableContent}>
-          {/* Fixed table header */}
-          <Animated.View style={[styles.tableHeader, headerStyle]}>
-            {columns.map((column) => (
-              <View
-                key={column.label}
-                style={[styles.cell, { flex: column.flex }]}
-              >
-                <ThemedText variant="label" color="primary" numberOfLines={4}>
-                  {column.label}
-                </ThemedText>
-              </View>
-            ))}
-          </Animated.View>
+    <View style={styles.container}>
+      {/* Independent fixed column header */}
+      <Animated.View style={[styles.tableHeader, headerStyle]}>
+        {columns.map((column) => (
+          <View key={column.label} style={[styles.cell, { flex: column.flex }]}>
+            <ThemedText variant="label" color="primary" numberOfLines={1}>
+              {column.label}
+            </ThemedText>
+          </View>
+        ))}
+      </Animated.View>
 
-          {/* Vertically scrollable booking rows */}
+      {/* Independent scrollable rows section */}
+      <ThemedCard padding="none" style={styles.rowsCard}>
+        <View style={styles.rowsContainer}>
           <ScrollView
             style={styles.rowsScroll}
             contentContainerStyle={styles.rowsContent}
@@ -144,13 +147,6 @@ export default function BookingHistoryTable({ bookings }: Props) {
                     </ThemedText>
                   </View>
 
-                  {/* Date */}
-                  <View style={[styles.cell, { flex: 0.95 }]}>
-                    <ThemedText variant="bodySmall" numberOfLines={1}>
-                      {booking.date}
-                    </ThemedText>
-                  </View>
-
                   {/* Duration */}
                   <View style={[styles.cell, { flex: 0.8 }]}>
                     <ThemedText variant="bodySmall" numberOfLines={1}>
@@ -158,7 +154,14 @@ export default function BookingHistoryTable({ bookings }: Props) {
                     </ThemedText>
                   </View>
 
-                  {/* Start time */}
+                  {/* Date */}
+                  <View style={[styles.cell, { flex: 0.95 }]}>
+                    <ThemedText variant="bodySmall" numberOfLines={1}>
+                      {booking.date}
+                    </ThemedText>
+                  </View>
+
+                  {/* Started */}
                   <View style={[styles.cell, { flex: 1 }]}>
                     <ThemedText
                       variant="bodySmall"
@@ -169,7 +172,7 @@ export default function BookingHistoryTable({ bookings }: Props) {
                     </ThemedText>
                   </View>
 
-                  {/* End time */}
+                  {/* Ended */}
                   <View style={[styles.cell, { flex: 1 }]}>
                     <ThemedText
                       variant="bodySmall"
@@ -190,44 +193,28 @@ export default function BookingHistoryTable({ bookings }: Props) {
               ))
             )}
           </ScrollView>
-        </View>
-      </View>
 
-      {/* Footer */}
-      {bookings.length > 0 && (
-        <Animated.View style={[styles.footer, footerStyle]}>
-          <ThemedText variant="caption" color="secondary">
-            Showing {bookings.length} bookings
-          </ThemedText>
-        </Animated.View>
-      )}
-    </ThemedCard>
+          {/* Footer */}
+          {bookings.length > 0 && (
+            <Animated.View style={[styles.footer, footerStyle]}>
+              <ThemedText variant="caption" color="secondary">
+                Showing {bookings.length} bookings
+              </ThemedText>
+            </Animated.View>
+          )}
+        </View>
+      </ThemedCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  container: {
     flex: 1,
     width: "100%",
     minWidth: 0,
     minHeight: 0,
-    alignSelf: "stretch",
-  },
-
-  tableContainer: {
-    flex: 1,
-    width: "100%",
-    minWidth: 0,
-    minHeight: 0,
-    overflow: "hidden",
-    borderRadius: 12,
-  },
-
-  tableContent: {
-    flex: 1,
-    width: "100%",
-    minWidth: 0,
-    minHeight: 0,
+    gap: spacing.xs,
   },
 
   tableHeader: {
@@ -235,6 +222,25 @@ const styles = StyleSheet.create({
     width: "100%",
     minHeight: 46,
     alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 10,
+  },
+
+  rowsCard: {
+    flex: 1,
+    width: "100%",
+    minWidth: 0,
+    minHeight: 0,
+    alignSelf: "stretch",
+  },
+
+  rowsContainer: {
+    flex: 1,
+    width: "100%",
+    minWidth: 0,
+    minHeight: 0,
+    overflow: "hidden",
+    borderRadius: 12,
   },
 
   rowsScroll: {
@@ -259,7 +265,6 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     minWidth: 0,
-
     paddingHorizontal: spacing.sm,
     justifyContent: "center",
   },
