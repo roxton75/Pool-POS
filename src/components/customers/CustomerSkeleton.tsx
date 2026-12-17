@@ -43,7 +43,7 @@ function SkeletonBlock({
 export function CustomerListSkeleton() {
   return (
     <View style={styles.grid}>
-      {Array.from({ length: 8 }).map((_, index) => (
+      {Array.from({ length: 6 }).map((_, index) => (
         <View key={index} style={styles.gridItem}>
           <ThemedCard padding="md" radius="lg" style={styles.customerCard}>
             <SkeletonBlock width={44} height={44} radius={14} />
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     rowGap: spacing.sm,
   },
   gridItem: {
-    width: "49.5%",
+    width: "32.5%",
     flexGrow: 0,
     flexShrink: 0,
     minWidth: 0,

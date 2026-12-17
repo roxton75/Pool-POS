@@ -1,13 +1,21 @@
 import { useMemo, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
-  Alert,
 } from "react-native";
-import { Search, Users, Trash2, UserPlus, X } from "lucide-react-native";
+import {
+  Search,
+  Users,
+  Trash2,
+  UserPlus,
+  X,
+  Pencil,
+  Check,
+} from "lucide-react-native";
 
 import { RightPanel } from "../../components/layout";
 import { useTheme, spacing } from "../../theme";
@@ -20,10 +28,10 @@ import {
 } from "../../components/shared";
 
 import CustomerListItem from "../../components/customers/CustomerListItem";
-
 import { CustomerListSkeleton } from "../../components/customers/CustomerSkeleton";
-import { useCustomers } from "../../hooks/useCustomers";
 import EditingPanel from "../../components/customers/EditingPanel";
+
+import { useCustomers } from "../../hooks/useCustomers";
 
 export default function CustomersScreen() {
   const { colors } = useTheme();
@@ -40,9 +48,16 @@ export default function CustomersScreen() {
   } = useCustomers();
 
   const [isCreating, setIsCreating] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [formValues, setFormValues] = useState({
+    name: "",
+    phone: "",
+    notes: "",
+  });
 
   const isWideScreen = width >= 1000;
 
@@ -61,11 +76,33 @@ export default function CustomersScreen() {
     );
   }, [customers, search]);
 
+  // Add customer
   const handleAddCustomer = () => {
     setSelectedId(null);
+    setIsEditing(false);
     setIsCreating(true);
+
+    setFormValues({
+      name: "",
+      phone: "",
+      notes: "",
+    });
   };
 
+  // Select existing customer
+  const handleSelectCustomer = (customer: (typeof customers)[number]) => {
+    setIsCreating(false);
+    setIsEditing(false);
+    setSelectedId(customer.id);
+
+    setFormValues({
+      name: customer.name,
+      phone: customer.phone ?? "",
+      notes: customer.notes ?? "",
+    });
+  };
+
+  // Create customer
   const handleCreateCustomer = async (data: {
     name: string;
     phone: string | null;
@@ -77,8 +114,16 @@ export default function CustomersScreen() {
 
     setSelectedId(created.id);
     setIsCreating(false);
+    setIsEditing(false);
+
+    setFormValues({
+      name: created.name,
+      phone: created.phone ?? "",
+      notes: created.notes ?? "",
+    });
   };
 
+  // Update customer
   const handleSave = async (
     id: string,
     data: {
@@ -89,8 +134,69 @@ export default function CustomersScreen() {
   ) => {
     await updateCustomer(id, data);
     await refresh();
+    setIsEditing(false);
   };
 
+  // Cancel create/edit
+  const handleCancel = () => {
+    if (isCreating) {
+      setIsCreating(false);
+      setFormValues({
+        name: "",
+        phone: "",
+        notes: "",
+      });
+      return;
+    }
+
+    if (isEditing && selectedCustomer) {
+      setFormValues({
+        name: selectedCustomer.name,
+        phone: selectedCustomer.phone ?? "",
+        notes: selectedCustomer.notes ?? "",
+      });
+
+      setIsEditing(false);
+      return;
+    }
+  };
+
+  // Save current form
+  const handleSubmit = async () => {
+    const data = {
+      name: formValues.name.trim(),
+      phone: formValues.phone.trim() || null,
+      notes: formValues.notes.trim() || null,
+    };
+
+    if (!data.name) {
+      Alert.alert("Missing information", "Customer name is required.");
+      return;
+    }
+
+    if (data.phone && data.phone.length !== 10) {
+      Alert.alert("Invalid phone number", "Enter a valid 10-digit number.");
+      return;
+    }
+
+    try {
+      if (isCreating) {
+        await handleCreateCustomer(data);
+        return;
+      }
+
+      if (selectedCustomer && isEditing) {
+        await handleSave(selectedCustomer.id, data);
+      }
+    } catch (err) {
+      Alert.alert(
+        "Unable to save customer",
+        err instanceof Error ? err.message : "Something went wrong.",
+      );
+    }
+  };
+
+  // Delete customer
   const handleDeleteCustomer = () => {
     if (!selectedCustomer) return;
 
@@ -112,6 +218,7 @@ export default function CustomersScreen() {
 
               setSelectedId(null);
               setIsCreating(false);
+              setIsEditing(false);
             } catch (err) {
               Alert.alert(
                 "Unable to delete customer",
@@ -123,6 +230,68 @@ export default function CustomersScreen() {
       ],
     );
   };
+
+  // Shared panel footer
+  const renderPanelFooter = () => {
+    if (isCreating || isEditing) {
+      return (
+        <View style={styles.footerActions}>
+          <ThemedButton
+            title="Cancel"
+            variant="ghost"
+            size="md"
+            onPress={handleCancel}
+            fullWidth
+          />
+
+          <ThemedButton
+            title={isCreating ? "Save Customer" : "Save Changes"}
+            leftIcon={<Check size={15} />}
+            size="md"
+            onPress={() => void handleSubmit()}
+            disabled={!formValues.name.trim()}
+            fullWidth
+          />
+        </View>
+      );
+    }
+
+    if (selectedCustomer) {
+      return (
+        <View style={styles.footerActions}>
+          <ThemedButton
+            title="Edit Customer"
+            leftIcon={<Pencil size={15} />}
+            size="md"
+            onPress={() => setIsEditing(true)}
+            fullWidth
+          />
+          <ThemedButton
+            title="Delete Customer"
+            variant="danger"
+            leftIcon={<Trash2 size={15} />}
+            size="md"
+            onPress={handleDeleteCustomer}
+            fullWidth
+          />
+        </View>
+      );
+    }
+
+    return undefined;
+  };
+
+  // Shared panel content
+  const renderPanelContent = () => (
+    <EditingPanel
+      mode={isCreating ? "create" : selectedCustomer ? "edit" : "empty"}
+      customer={selectedCustomer}
+      editing={isEditing}
+      onSave={handleSave}
+      onCreate={handleCreateCustomer}
+      onValuesChange={setFormValues}
+    />
+  );
 
   return (
     <View style={styles.screen}>
@@ -138,6 +307,7 @@ export default function CustomersScreen() {
                 Manage your club&apos;s customer information.
               </ThemedText>
             </View>
+
             <ThemedButton
               variant="secondary"
               title="Add Customer"
@@ -217,10 +387,7 @@ export default function CustomersScreen() {
                   <CustomerListItem
                     customer={customer}
                     selected={selectedId === customer.id}
-                    onPress={() => {
-                      setIsCreating(false);
-                      setSelectedId(customer.id);
-                    }}
+                    onPress={() => handleSelectCustomer(customer)}
                   />
                 </View>
               ))
@@ -228,58 +395,27 @@ export default function CustomersScreen() {
           </ScrollView>
         </View>
 
-        {/* Right details panel */}
+        {/* Desktop right panel */}
         {isWideScreen ? (
           <RightPanel
             title={isCreating ? "Add Customer" : "Customer details"}
             icon={<Users size={19} color={colors.accent} />}
             width={290}
             scrollable
-            footer={
-              !isCreating && selectedCustomer ? (
-                <ThemedButton
-                  title="Delete Customer"
-                  variant="danger"
-                  leftIcon={<Trash2 size={16} />}
-                  onPress={handleDeleteCustomer}
-                  fullWidth
-                />
-              ) : undefined
-            }
+            footer={renderPanelFooter()}
           >
-            <EditingPanel
-              mode={isCreating ? "create" : selectedCustomer ? "edit" : "empty"}
-              customer={selectedCustomer}
-              onSave={handleSave}
-              onCreate={handleCreateCustomer}
-              onCancel={() => setIsCreating(false)}
-            />
+            {renderPanelContent()}
           </RightPanel>
         ) : isCreating || selectedCustomer ? (
+          /* Mobile right panel */
           <RightPanel
             title={isCreating ? "Add Customer" : "Customer details"}
             icon={<Users size={19} color={colors.accent} />}
             width="100%"
             scrollable
-            footer={
-              !isCreating && selectedCustomer ? (
-                <ThemedButton
-                  title="Delete Customer"
-                  variant="danger"
-                  leftIcon={<Trash2 size={16} />}
-                  onPress={handleDeleteCustomer}
-                  fullWidth
-                />
-              ) : undefined
-            }
+            footer={renderPanelFooter()}
           >
-            <EditingPanel
-              mode={isCreating ? "create" : "edit"}
-              customer={selectedCustomer}
-              onSave={handleSave}
-              onCreate={handleCreateCustomer}
-              onCancel={() => setIsCreating(false)}
-            />
+            {renderPanelContent()}
           </RightPanel>
         ) : null}
       </View>
@@ -314,10 +450,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingBottom: spacing.sm,
+    gap: spacing.md,
   },
   heading: {
     gap: spacing.xs,
     flex: 1,
+    minWidth: 0,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -339,7 +477,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   gridItem: {
-    width: "49.5%",
+    width: "32.5%",
     flexGrow: 0,
     flexShrink: 0,
     minWidth: 0,
@@ -355,5 +493,10 @@ const styles = StyleSheet.create({
   },
   centerText: {
     textAlign: "center",
+  },
+  footerActions: {
+    flexDirection: "column",
+    gap: spacing.sm,
+    width: "100%",
   },
 });

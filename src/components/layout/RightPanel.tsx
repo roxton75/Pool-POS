@@ -51,7 +51,7 @@ export default function RightPanel({
   scrollable = true,
   showsVerticalScrollIndicator = false,
   contentContainerStyle,
-  padding = 16,
+  padding = 8,
 }: RightPanelProps) {
   const { progress } = useTheme();
 
@@ -106,6 +106,7 @@ export default function RightPanel({
               <View style={styles.headerText}>
                 <ThemedText
                   variant="heading3"
+                  numberOfLines={1}
                   style={{ textAlign: textAlignment[headerAlignment] }}
                 >
                   {title}
