@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable react/no-unescaped-entities */
@@ -14,6 +15,7 @@ import {
   Activity,
   CircleDot,
   ChevronRight,
+  ListChecks,
 } from "lucide-react-native";
 
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
@@ -50,7 +52,7 @@ import { sessionService } from "../../services/session.service";
 import { useSessionTiming } from "../../hooks/useSessionTiming";
 import { getSessionTiming } from "../../stores/useSessionTimingStore";
 
-import { spacing } from "../../theme";
+import { spacing, useTheme } from "../../theme";
 
 // Retain data between Dashboard navigations.
 type BillRow = typeof bills.$inferSelect;
@@ -134,7 +136,7 @@ function mapSessionRowToSession(row: typeof sessions.$inferSelect): Session {
 
 export default function DashboardScreen() {
   const router = useRouter();
-
+  const { colors } = useTheme();
   const db = useDatabase();
   const drizzleDb = useDrizzle();
 
@@ -209,12 +211,16 @@ export default function DashboardScreen() {
   const sessionsByResource = useMemo(
     () =>
       new Map(
-        activeSessions.map(mapSessionRowToSession).map((session) => [session.resourceId, session])
+        activeSessions
+          .map(mapSessionRowToSession)
+          .map((session) => [session.resourceId, session]),
       ),
     [activeSessions],
   );
 
-  const { billing, now } = useSessionTiming(activeSessions.map(mapSessionRowToSession));
+  const { billing, now } = useSessionTiming(
+    activeSessions.map(mapSessionRowToSession),
+  );
 
   // Resources available for new sessions.
   const availableBookingResources = useMemo<BookingResource[]>(
@@ -573,39 +579,15 @@ export default function DashboardScreen() {
 
       {/* Right Operations Panel */}
       <RightPanel
-        screen="dashboard"
+        title="Waitlist"
+        //subtitle="Manage waiting customers"
+        icon={<ListChecks size={20} color={colors.accent} />}
         width={290}
-        selectedResource={
-          selectedResource
-            ? ({
-                id: selectedResource.id,
-                name: selectedResource.name,
-                ratePerHour: selectedResource.ratePerHour,
-                elapsedMinutes: Math.floor(
-                  (() => {
-                    const session = sessionsByResource.get(selectedResource.id);
-                    return session
-                      ? (billing[session.id] ?? getSessionTiming(session, now))
-                          .billableSeconds
-                      : 0;
-                  })() / 60,
-                ),
-                amountDue: (() => {
-                  const session = sessionsByResource.get(selectedResource.id);
-                  return session
-                    ? (billing[session.id] ?? getSessionTiming(session, now))
-                        .totalAmount
-                    : 0;
-                })(),
-                status:
-                  sessionsByResource.get(selectedResource.id)?.status ===
-                  "paused"
-                    ? "paused"
-                    : "occupied",
-              } as const)
-            : undefined
-        }
-      />
+      >
+        <ThemedText variant="bodySmall" color="secondary">
+          No waitlist entries
+        </ThemedText>
+      </RightPanel>
 
       {/* Start Session Modal */}
       <StartSessionModal

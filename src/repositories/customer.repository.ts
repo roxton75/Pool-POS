@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
-
+import { randomUUID } from "expo-crypto";
 import type {
   Customer,
   CreateCustomerInput,
@@ -33,7 +33,9 @@ export const customerRepository = {
       notes: string | null;
       created_at: string;
       updated_at: string;
-    }>("SELECT id, name, phone, notes, created_at, updated_at FROM customers ORDER BY name ASC");
+    }>(
+      "SELECT id, name, phone, notes, created_at, updated_at FROM customers ORDER BY name ASC",
+    );
 
     return rows.map(mapCustomerRow);
   },
@@ -46,36 +48,48 @@ export const customerRepository = {
       notes: string | null;
       created_at: string;
       updated_at: string;
-    }>("SELECT id, name, phone, notes, created_at, updated_at FROM customers WHERE id = ?", [id]);
+    }>(
+      "SELECT id, name, phone, notes, created_at, updated_at FROM customers WHERE id = ?",
+      [id],
+    );
 
     return row ? mapCustomerRow(row) : null;
   },
 
-  async create(db: SQLiteDatabase, input: CreateCustomerInput): Promise<Customer> {
+  async create(
+    db: SQLiteDatabase,
+    input: CreateCustomerInput,
+  ): Promise<Customer> {
     const now = new Date().toISOString();
+    const id = randomUUID();
 
-    const result = await db.runAsync(
-      "INSERT INTO customers (name, phone, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-      [input.name.trim(), input.phone?.trim() || null, input.notes?.trim() || null, now, now]
+    await db.runAsync(
+      `INSERT INTO customers
+      (id, name, phone, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        input.name.trim(),
+        input.phone?.trim() || null,
+        input.notes?.trim() || null,
+        now,
+        now,
+      ],
     );
 
-    const created = await db.getFirstAsync<{
-      id: string;
-      name: string;
-      phone: string | null;
-      notes: string | null;
-      created_at: string;
-      updated_at: string;
-    }>("SELECT id, name, phone, notes, created_at, updated_at FROM customers WHERE id = ?", [result.lastInsertRowId.toString()]);
+    const created = await this.getById(db, id);
 
-    if (!created) throw new Error("Unable to create customer.");
-    return mapCustomerRow(created);
+    if (!created) {
+      throw new Error("Unable to create customer.");
+    }
+
+    return created;
   },
 
   async update(
     db: SQLiteDatabase,
     id: string,
-    input: UpdateCustomerInput
+    input: UpdateCustomerInput,
   ): Promise<Customer> {
     const existing = await this.getById(db, id);
     if (!existing) throw new Error("Customer not found.");
@@ -104,7 +118,7 @@ export const customerRepository = {
 
     await db.runAsync(
       `UPDATE customers SET ${updates.join(", ")} WHERE id = ?`,
-      params
+      params,
     );
 
     const updated = await this.getById(db, id);

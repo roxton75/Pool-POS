@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable import/no-duplicates */
 /* eslint-disable react-hooks/exhaustive-deps */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -5,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { RightPanel } from "../../components/layout";
-//import { ThemedText } from "../../components/shared";
+
 import { useDatabase } from "../../database";
 import {
   useLiveActiveSessions,
@@ -24,7 +26,8 @@ import BookingStats from "../../components/bookings/BookingStats";
 import BookingResourceGrid from "../../components/bookings/BookingResourceGrid";
 import ActiveSessionsSection from "../../components/bookings/ActiveSessionsSection";
 import StartSessionModal from "../../components/bookings/StartSessionModal";
-
+import { ReceiptText } from "lucide-react-native";
+import { useTheme } from "../../theme";
 import type {
   BookingResource,
   Session,
@@ -32,11 +35,13 @@ import type {
   BillingSnapshot,
   SessionAction,
 } from "../../components/bookings/types";
+import { ThemedText } from "@/components/shared/ThemedText";
 
 // Show skeletons only on the first Bookings visit in this app session.
 let bookingsHasLoaded = false;
 
 export default function BookingsScreen() {
+  const { colors } = useTheme();
   const db = useDatabase();
   // Live database queries
   const resourceQuery = useLiveBookingResources();
@@ -144,7 +149,7 @@ export default function BookingsScreen() {
     sessionTimeoutService.setShowToastCallback((bookingNumber, resourceId) => {
       toast.show(
         `Session ${bookingNumber} auto-ended. Please complete payment.`,
-        { duration: 5000, type: "info" }
+        { duration: 5000, type: "info" },
       );
     });
 
@@ -169,7 +174,9 @@ export default function BookingsScreen() {
     resource: { id: string; name: string; ratePerHour: number; type: string };
     billing: BillingSnapshot | undefined;
     now: number;
-    onAction: (action: "pause" | "resume" | "complete" | "cancel" | "close") => void;
+    onAction: (
+      action: "pause" | "resume" | "complete" | "cancel" | "close",
+    ) => void;
     onUpdateTime: (minutes: number | null) => void;
     onAddFood: () => void;
   } | null>(null);
@@ -376,7 +383,7 @@ export default function BookingsScreen() {
 
           toast.show(
             `Session ${session.bookingNumber} completed. Bill ${result.bill.billNumber} - ₹${result.bill.totalAmount.toLocaleString("en-IN")}`,
-            { duration: 4000, type: "success" }
+            { duration: 4000, type: "success" },
           );
         }
 
@@ -386,7 +393,7 @@ export default function BookingsScreen() {
       } catch (err) {
         toast.show(
           `Could not ${actionLabel} session: ${err instanceof Error ? err.message : "Please try again."}`,
-          { type: "error", duration: 4000 }
+          { type: "error", duration: 4000 },
         );
       } finally {
         setBusySessionId(null);
@@ -504,39 +511,17 @@ export default function BookingsScreen() {
 
       {/* Right operations panel */}
       <RightPanel
-        screen="bookings"
+        title="Booking details"
+        //subtitle="Session information and billing"
+        icon={<ReceiptText size={19} color={colors.accent} />}
         width={290}
-        selectedResource={
-          selectedResource
-            ? {
-                id: selectedResource.id,
-                name: selectedResource.name,
-                ratePerHour: selectedResource.ratePerHour,
-                elapsedMinutes: Math.floor(
-                  (() => {
-                    const session = activeByResource.get(selectedResource.id);
-                    return session
-                      ? (billing[session.id] ?? getSessionTiming(session, now))
-                          .billableSeconds
-                      : 0;
-                  })() / 60,
-                ),
-                amountDue: (() => {
-                  const session = activeByResource.get(selectedResource.id);
-                  return session
-                    ? (billing[session.id] ?? getSessionTiming(session, now))
-                        .totalAmount
-                    : 0;
-                })(),
-                status:
-                  activeByResource.get(selectedResource.id)?.status === "paused"
-                    ? ("paused" as const)
-                    : ("occupied" as const),
-              }
-            : undefined
-        }
-        bookingDetail={bookingDetail}
-      />
+        scrollable
+      >
+        {/* Booking details and billing content goes here */}
+        <ThemedText variant="bodySmall" color="secondary">
+          Select an active booking to view its details.
+        </ThemedText>
+      </RightPanel>
 
       {/* Start session modal */}
       <StartSessionModal
